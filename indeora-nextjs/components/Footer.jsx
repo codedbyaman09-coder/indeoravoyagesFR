@@ -5,7 +5,7 @@ export default async function Footer() {
   try {
     footerData = await FooterModel.getAllFooterData();
   } catch (err) {
-    console.error('Error fetching footer data from FooterModel:', err);
+    // Graceful fallback to default values
   }
 
   const main = footerData?.main || {

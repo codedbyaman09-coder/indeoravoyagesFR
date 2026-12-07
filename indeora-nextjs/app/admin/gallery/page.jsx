@@ -41,12 +41,14 @@ export default function GalleryPage() {
   };
 
   const handleFileChange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
     setUploading(true);
     const formData = new FormData();
-    formData.append('image', file);
+    files.forEach(file => {
+      formData.append('images', file);
+    });
 
     try {
       const res = await fetch('/api/admin/gallery', {
@@ -55,7 +57,10 @@ export default function GalleryPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setImages([data.data, ...images]);
+        const newImages = Array.isArray(data.images)
+          ? data.images
+          : (Array.isArray(data.data) ? data.data : [data.data]);
+        setImages(prev => [...newImages, ...prev]);
       } else {
         alert('Upload failed: ' + data.message);
       }
@@ -72,10 +77,10 @@ export default function GalleryPage() {
     if (!confirm('Are you sure you want to delete this image?')) return;
 
     try {
-      const res = await fetch(`/api/admin/gallery/${fileName}`, { method: 'DELETE' });
+      const res = await fetch(`/api/admin/gallery/${encodeURIComponent(fileName)}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
-        setImages(images.filter(img => img.name !== fileName));
+        setImages(prev => prev.filter(img => img.name !== fileName));
       } else {
         alert('Delete failed: ' + data.message);
       }
@@ -112,6 +117,7 @@ export default function GalleryPage() {
             <input 
               type="file" 
               accept="image/*" 
+              multiple 
               className="hidden" 
               ref={fileInputRef}
               onChange={handleFileChange}

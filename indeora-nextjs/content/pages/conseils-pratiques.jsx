@@ -331,6 +331,11 @@ export default function Page({
               <span className="chapter-number" style={getStyleObj(chaptersTheme?.number)}>{chapter.number}</span>
               <p className="eyebrow" style={getStyleObj(chaptersTheme?.eyebrow)}>{chapter.eyebrow}</p>
               <h2 style={getStyleObj(chaptersTheme?.title)}>{chapter.title}</h2>
+              {chapter.image && (
+                <div className="mt-4 rounded-xl overflow-hidden border border-gray-100 shadow-sm">
+                  <img src={chapter.image} alt={chapter.title || 'Chapitre'} className="w-full h-48 object-cover" />
+                </div>
+              )}
             </div>
             <div>
               {(chapter.items || []).map((item, iIdx) => (
@@ -388,22 +393,38 @@ export default function Page({
           </div>
           <div className="why-grid" style={getStyleObj(whyTheme?.grid)}>
             <article style={getStyleObj(whyTheme?.article)}>
-              <span className="why-illustration why-illustration-1" aria-hidden="true" style={getStyleObj(whyTheme?.illustration)}></span>
+              {why?.box1_img ? (
+                <img src={why.box1_img} alt={why?.box1_title || "Experts locaux"} className="why-illustration" style={{ objectFit: 'contain', ...getStyleObj(whyTheme?.illustration) }} />
+              ) : (
+                <span className="why-illustration why-illustration-1" aria-hidden="true" style={getStyleObj(whyTheme?.illustration)}></span>
+              )}
               <h3 style={getStyleObj(whyTheme?.boxTitle)}>{why.box1_title || "Experts locaux"}</h3>
               <p style={getStyleObj(whyTheme?.boxDesc)}>{why.box1_desc}</p>
             </article>
             <article style={getStyleObj(whyTheme?.article)}>
-              <span className="why-illustration why-illustration-2" aria-hidden="true" style={getStyleObj(whyTheme?.illustration)}></span>
+              {why?.box2_img ? (
+                <img src={why.box2_img} alt={why?.box2_title || "Voyages sur mesure"} className="why-illustration" style={{ objectFit: 'contain', ...getStyleObj(whyTheme?.illustration) }} />
+              ) : (
+                <span className="why-illustration why-illustration-2" aria-hidden="true" style={getStyleObj(whyTheme?.illustration)}></span>
+              )}
               <h3 style={getStyleObj(whyTheme?.boxTitle)}>{why.box2_title || "Voyages sur mesure"}</h3>
               <p style={getStyleObj(whyTheme?.boxDesc)}>{why.box2_desc}</p>
             </article>
             <article style={getStyleObj(whyTheme?.article)}>
-              <span className="why-illustration why-illustration-3" aria-hidden="true" style={getStyleObj(whyTheme?.illustration)}></span>
+              {why?.box3_img ? (
+                <img src={why.box3_img} alt={why?.box3_title || "Guides privés"} className="why-illustration" style={{ objectFit: 'contain', ...getStyleObj(whyTheme?.illustration) }} />
+              ) : (
+                <span className="why-illustration why-illustration-3" aria-hidden="true" style={getStyleObj(whyTheme?.illustration)}></span>
+              )}
               <h3 style={getStyleObj(whyTheme?.boxTitle)}>{why.box3_title || "Guides privés"}</h3>
               <p style={getStyleObj(whyTheme?.boxDesc)}>{why.box3_desc}</p>
             </article>
             <article style={getStyleObj(whyTheme?.article)}>
-              <span className="why-illustration why-illustration-4" aria-hidden="true" style={getStyleObj(whyTheme?.illustration)}></span>
+              {why?.box4_img ? (
+                <img src={why.box4_img} alt={why?.box4_title || "Assistance voyage 24h/24 et 7j/7"} className="why-illustration" style={{ objectFit: 'contain', ...getStyleObj(whyTheme?.illustration) }} />
+              ) : (
+                <span className="why-illustration why-illustration-4" aria-hidden="true" style={getStyleObj(whyTheme?.illustration)}></span>
+              )}
               <h3 style={getStyleObj(whyTheme?.boxTitle)}>{why.box4_title || "Assistance voyage 24h/24 et 7j/7"}</h3>
               <p style={getStyleObj(whyTheme?.boxDesc)}>{why.box4_desc}</p>
             </article>

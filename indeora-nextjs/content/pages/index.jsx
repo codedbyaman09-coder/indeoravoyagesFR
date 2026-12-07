@@ -293,11 +293,6 @@ export default function Page({ themeData, heroData, welcomeData, introData, coll
                             </span>
                         </a>
                     </div>
-                    <span className="hero-caption">
-                        27°10′ N · 78°02′ E
-                        <br />
-                        AGRA, LE DÉBUT D’UNE HISTOIRE
-                    </span>
                 </section>
                 <section className="welcome">
                     <img className="postcard-image" src={welcome.postcardImg} alt="Carte postale ancienne" width="880" height="567" decoding="async" loading="lazy" />

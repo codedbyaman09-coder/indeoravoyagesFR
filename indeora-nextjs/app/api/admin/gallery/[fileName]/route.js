@@ -2,15 +2,17 @@ import { NextResponse } from 'next/server';
 import fs from 'fs/promises';
 import path from 'path';
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, context) {
   try {
-    const { fileName } = params;
+    const params = await context?.params;
+    const fileName = params?.fileName;
     
     if (!fileName) {
       return NextResponse.json({ success: false, message: 'Filename required' }, { status: 400 });
     }
 
-    const filePath = path.join(process.cwd(), 'public', 'uploads', 'gallery', fileName);
+    const decodedFileName = decodeURIComponent(fileName);
+    const filePath = path.join(process.cwd(), 'public', 'uploads', 'gallery', decodedFileName);
     
     // Check if file exists to prevent errors
     try {

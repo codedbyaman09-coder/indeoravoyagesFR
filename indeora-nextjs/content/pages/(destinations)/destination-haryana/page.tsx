@@ -744,6 +744,7 @@ const generateWhyCss = (themeData: any) => {
 
 export default function Page({ heroData, heroTheme, stateTheme, navigationTheme, storyTheme, placesTheme, themesTheme, preparationTheme, questionsTheme, moreTheme, ctaTheme, whyTheme, guideData, placesData, themesData, prepData, questionData, moreData, ctaData, whyData }: { heroData?: any, heroTheme?: any, stateTheme?: any, navigationTheme?: any, storyTheme?: any, placesTheme?: any, themesTheme?: any, preparationTheme?: any, questionsTheme?: any, moreTheme?: any, ctaTheme?: any, whyTheme?: any, guideData?: any, placesData?: any[], themesData?: any[], prepData?: any, questionData?: any, moreData?: any, ctaData?: any, whyData?: any }) {
   const heroImage = heroData?.bgImage || "/state-hero-haryana-1600.webp";
+  const navImage = guideData?.navImage || heroImage;
   const heroEyebrow = heroData?.eyebrow || "Haryana";
   const heroCaption = heroData?.caption || "Brahma Sarovar, à Kurukshetra";
   const heroCreditLabel = heroData?.creditLabel || "Crédit photo";
@@ -883,7 +884,7 @@ export default function Page({ heroData, heroTheme, stateTheme, navigationTheme,
             fetchPriority="high"
             loading="eager"
             decoding="async"
-            srcSet="/state-hero-haryana-800.webp 800w, /state-hero-haryana-1600.webp 1600w"
+            srcSet={heroImage === "/state-hero-haryana-1600.webp" ? "/state-hero-haryana-800.webp 800w, /state-hero-haryana-1600.webp 1600w" : `${heroImage} 1600w`}
             sizes="100vw"
           />
           <div className="state-guide-cover-caption">
@@ -1128,11 +1129,11 @@ export default function Page({ heroData, heroTheme, stateTheme, navigationTheme,
         </section>
         <nav className="state-guide-index state-guide-index-photo" aria-label="Dans ce guide">
           <img
-            src={heroImage}
+            src={navImage}
             alt=""
             aria-hidden="true"
             loading="lazy"
-            srcSet="/state-hero-haryana-800.webp 800w, /state-hero-haryana-1600.webp 1600w"
+            srcSet={navImage === "/state-hero-haryana-1600.webp" ? "/state-hero-haryana-800.webp 800w, /state-hero-haryana-1600.webp 1600w" : `${navImage} 1600w`}
             sizes="100vw"
           />
           <div className="state-guide-index-inner">

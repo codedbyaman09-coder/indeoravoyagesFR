@@ -64,7 +64,7 @@ export async function POST(request) {
 
     response.cookies.set(cookieName, token, {
       httpOnly: true,
-      secure: isProduction,
+      secure: process.env.NODE_ENV === 'production' || request.url.startsWith('https://'),
       sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 // 1 day in seconds

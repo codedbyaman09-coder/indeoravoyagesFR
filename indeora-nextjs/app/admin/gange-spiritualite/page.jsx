@@ -281,12 +281,16 @@ const DEFAULT_WHY = {
   linkUrl: "/a-propos",
   box1_title: "Experts locaux",
   box1_desc: "Nos spécialistes du voyage connaissent l’Inde sur le bout des doigts et conçoivent des itinéraires fondés sur des expériences authentiques.",
+  box1_img: "",
   box2_title: "Voyages sur mesure",
   box2_desc: "Chaque itinéraire est conçu autour de vos centres d’intérêt, de votre style de voyage et de votre rythme.",
+  box2_img: "",
   box3_title: "Guides privés",
   box3_desc: "Profitez de visites enrichissantes avec des guides expérimentés, anglophones et francophones.",
+  box3_img: "",
   box4_title: "Assistance voyage 24h/24 et 7j/7",
-  box4_desc: "Notre équipe est disponible à tout moment durant votre voyage pour vous garantir une expérience fluide et sans souci."
+  box4_desc: "Notre équipe est disponible à tout moment durant votre voyage pour vous garantir une expérience fluide et sans souci.",
+  box4_img: ""
 };
 
 const DEFAULT_HERO_THEME = {
@@ -381,6 +385,32 @@ function HeroThemeControls({ title, value, onChange }) {
 }
 
 export default function AdminIndeDuNordPage() {
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [loadingGallery, setLoadingGallery] = useState(false);
+  const [onSelectCallback, setOnSelectCallback] = useState(null);
+
+  const fetchGalleryImages = async () => {
+    try {
+      setLoadingGallery(true);
+      const res = await fetch('/api/admin/gallery');
+      const data = await res.json();
+      if (data.success) {
+        setGalleryImages(data.data || data.images || []);
+      }
+    } catch (err) {
+      console.error('Error fetching gallery images:', err);
+    } finally {
+      setLoadingGallery(false);
+    }
+  };
+
+  const openGalleryModal = (callback) => {
+    setOnSelectCallback(() => callback);
+    setGalleryOpen(true);
+    fetchGalleryImages();
+  };
+
   const [heroData, setHeroData] = useState(DEFAULT_HERO);
   const [heroTheme, setHeroTheme] = useState(DEFAULT_HERO_THEME);
   const [savingHeroTheme, setSavingHeroTheme] = useState(false);
@@ -1368,12 +1398,24 @@ export default function AdminIndeDuNordPage() {
             </div>
             <div className="md:col-span-2">
               <label className="block text-sm text-gray-700 mb-1">Hero Image</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleImageUpload(e, (url) => setHeroData({ ...heroData, image: url }))}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none"
-              />
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                  <span>Choose PC</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, (url) => setHeroData({ ...heroData, image: url }))}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openGalleryModal((url) => setHeroData({ ...heroData, image: url }))}
+                  className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                >
+                  <span>🖼️</span> Choose Gallery
+                </button>
+              </div>
               {heroData.image && <img src={heroData.image} alt="Hero" className="h-28 mt-2 object-cover rounded shadow-sm" />}
             </div>
           </div>
@@ -1670,12 +1712,24 @@ export default function AdminIndeDuNordPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm text-gray-700 mb-1">Photo / Image</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleImageUpload(e, (url) => setRegionData({ ...regionData, image: url }))}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none"
-              />
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                  <span>Choose PC</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, (url) => setRegionData({ ...regionData, image: url }))}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openGalleryModal((url) => setRegionData({ ...regionData, image: url }))}
+                  className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                >
+                  <span>🖼️</span> Choose Gallery
+                </button>
+              </div>
               {regionData.image && <img src={regionData.image} alt={regionData.imageAlt || regionData.title} className="h-28 mt-2 object-cover rounded shadow-sm" />}
             </div>
             <div>
@@ -1800,12 +1854,24 @@ export default function AdminIndeDuNordPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm text-gray-700 mb-1">Photo / Image</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleImageUpload(e, (url) => setGeographieData({ ...geographieData, image: url }))}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none"
-              />
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                  <span>Choose PC</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, (url) => setGeographieData({ ...geographieData, image: url }))}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openGalleryModal((url) => setGeographieData({ ...geographieData, image: url }))}
+                  className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                >
+                  <span>🖼️</span> Choose Gallery
+                </button>
+              </div>
               {geographieData.image && (
                 <div className="mt-2 flex items-center gap-2">
                   <img src={geographieData.image} alt="Preview" className="h-16 w-24 object-cover rounded border" />
@@ -1945,12 +2011,24 @@ export default function AdminIndeDuNordPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm text-gray-700 mb-1">Photo / Image</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleImageUpload(e, (url) => setHistoireData({ ...histoireData, image: url }))}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none"
-              />
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                  <span>Choose PC</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, (url) => setHistoireData({ ...histoireData, image: url }))}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openGalleryModal((url) => setHistoireData({ ...histoireData, image: url }))}
+                  className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                >
+                  <span>🖼️</span> Choose Gallery
+                </button>
+              </div>
               {histoireData.image && (
                 <div className="mt-2 flex items-center gap-2">
                   <img src={histoireData.image} alt="Preview" className="h-16 w-24 object-cover rounded border" />
@@ -2094,12 +2172,24 @@ export default function AdminIndeDuNordPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm text-gray-700 mb-1">Photo / Image</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleImageUpload(e, (url) => setLieuxData({ ...lieuxData, image: url }))}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none"
-              />
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                  <span>Choose PC</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, (url) => setLieuxData({ ...lieuxData, image: url }))}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openGalleryModal((url) => setLieuxData({ ...lieuxData, image: url }))}
+                  className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                >
+                  <span>🖼️</span> Choose Gallery
+                </button>
+              </div>
               {lieuxData.image && (
                 <div className="mt-2 flex items-center gap-2">
                   <img src={lieuxData.image} alt="Preview" className="h-16 w-24 object-cover rounded border" />
@@ -2417,16 +2507,32 @@ export default function AdminIndeDuNordPage() {
                   </div>
                   <div className="md:col-span-2">
                     <label className="block text-sm text-gray-700 mb-1">Image</label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleImageUpload(e, (url) => {
-                        const newCards = [...cardsData];
-                        newCards[idx].image = url;
-                        setCardsData(newCards);
-                      })}
-                      className="w-full px-4 py-2 border rounded-lg focus:outline-none"
-                    />
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                        <span>Choose PC</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleImageUpload(e, (url) => {
+                            const newCards = [...cardsData];
+                            newCards[idx].image = url;
+                            setCardsData(newCards);
+                          })}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => openGalleryModal((url) => {
+                          const newCards = [...cardsData];
+                          newCards[idx].image = url;
+                          setCardsData(newCards);
+                        })}
+                        className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                      >
+                        <span>🖼️</span> Choose Gallery
+                      </button>
+                    </div>
                     {card.image && <img src={card.image} alt={card.title} className="h-24 mt-2 object-cover rounded shadow-sm" />}
                   </div>
                 </div>
@@ -2517,12 +2623,24 @@ export default function AdminIndeDuNordPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm text-gray-700 mb-1">Photo / Image</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleImageUpload(e, (url) => setSaveursData({ ...saveursData, image: url }))}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none"
-              />
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                  <span>Choose PC</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, (url) => setSaveursData({ ...saveursData, image: url }))}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openGalleryModal((url) => setSaveursData({ ...saveursData, image: url }))}
+                  className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                >
+                  <span>🖼️</span> Choose Gallery
+                </button>
+              </div>
               {saveursData.image && (
                 <div className="mt-2 flex items-center gap-2">
                   <img src={saveursData.image} alt="Preview" className="h-16 w-24 object-cover rounded border" />
@@ -2677,12 +2795,24 @@ export default function AdminIndeDuNordPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Image 1</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleImageUpload(e, (url) => setVieLocaleData({ ...vieLocaleData, image1: url }))}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none bg-white text-sm"
-                />
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                    <span>Choose PC</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, (url) => setVieLocaleData({ ...vieLocaleData, image1: url }))}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal((url) => setVieLocaleData({ ...vieLocaleData, image1: url }))}
+                    className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                  >
+                    <span>🖼️</span> Choose Gallery
+                  </button>
+                </div>
                 {vieLocaleData.image1 && (
                   <div className="mt-2 flex items-center gap-2">
                     <img src={vieLocaleData.image1} alt="Preview" className="h-16 w-24 object-cover rounded border" />
@@ -2717,12 +2847,24 @@ export default function AdminIndeDuNordPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Image 2</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleImageUpload(e, (url) => setVieLocaleData({ ...vieLocaleData, image2: url }))}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none bg-white text-sm"
-                />
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                    <span>Choose PC</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, (url) => setVieLocaleData({ ...vieLocaleData, image2: url }))}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal((url) => setVieLocaleData({ ...vieLocaleData, image2: url }))}
+                    className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                  >
+                    <span>🖼️</span> Choose Gallery
+                  </button>
+                </div>
                 {vieLocaleData.image2 && (
                   <div className="mt-2 flex items-center gap-2">
                     <img src={vieLocaleData.image2} alt="Preview" className="h-16 w-24 object-cover rounded border" />
@@ -3250,69 +3392,212 @@ export default function AdminIndeDuNordPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
-            <div className="p-3 border rounded bg-gray-50">
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Box 1 Titre</label>
-              <input
-                type="text"
-                value={whyData.box1_title}
-                onChange={(e) => setWhyData({ ...whyData, box1_title: e.target.value })}
-                className="w-full px-3 py-1.5 border rounded mb-2 text-sm"
-              />
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Box 1 Description</label>
-              <textarea
-                value={whyData.box1_desc}
-                onChange={(e) => setWhyData({ ...whyData, box1_desc: e.target.value })}
-                className="w-full px-3 py-1.5 border rounded text-sm"
-                rows="2"
-              ></textarea>
+            {/* Box 1 */}
+            <div className="p-4 border rounded-lg bg-gray-50 space-y-3">
+              <div className="flex items-center justify-between border-b pb-2">
+                <span className="font-semibold text-sm text-gray-800">Box 1 : {whyData.box1_title || 'Experts locaux'}</span>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 1 Image / Icon</label>
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                    <span>Choose PC</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, (url) => setWhyData(prev => ({ ...prev, box1_img: url })))}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal((url) => setWhyData(prev => ({ ...prev, box1_img: url })))}
+                    className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                  >
+                    <span>🖼️</span> Choose Gallery
+                  </button>
+                </div>
+                {whyData.box1_img && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <img src={whyData.box1_img} alt="Box 1 Preview" className="h-16 w-16 object-contain rounded border bg-white p-1" />
+                    <span className="text-xs text-gray-500 truncate max-w-xs">{whyData.box1_img}</span>
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 1 Titre</label>
+                <input
+                  type="text"
+                  value={whyData.box1_title}
+                  onChange={(e) => setWhyData({ ...whyData, box1_title: e.target.value })}
+                  className="w-full px-3 py-1.5 border rounded text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 1 Description</label>
+                <textarea
+                  value={whyData.box1_desc}
+                  onChange={(e) => setWhyData({ ...whyData, box1_desc: e.target.value })}
+                  className="w-full px-3 py-1.5 border rounded text-sm bg-white"
+                  rows="2"
+                ></textarea>
+              </div>
             </div>
-            <div className="p-3 border rounded bg-gray-50">
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Box 2 Titre</label>
-              <input
-                type="text"
-                value={whyData.box2_title}
-                onChange={(e) => setWhyData({ ...whyData, box2_title: e.target.value })}
-                className="w-full px-3 py-1.5 border rounded mb-2 text-sm"
-              />
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Box 2 Description</label>
-              <textarea
-                value={whyData.box2_desc}
-                onChange={(e) => setWhyData({ ...whyData, box2_desc: e.target.value })}
-                className="w-full px-3 py-1.5 border rounded text-sm"
-                rows="2"
-              ></textarea>
+
+            {/* Box 2 */}
+            <div className="p-4 border rounded-lg bg-gray-50 space-y-3">
+              <div className="flex items-center justify-between border-b pb-2">
+                <span className="font-semibold text-sm text-gray-800">Box 2 : {whyData.box2_title || 'Voyages sur mesure'}</span>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 2 Image / Icon</label>
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                    <span>Choose PC</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, (url) => setWhyData(prev => ({ ...prev, box2_img: url })))}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal((url) => setWhyData(prev => ({ ...prev, box2_img: url })))}
+                    className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                  >
+                    <span>🖼️</span> Choose Gallery
+                  </button>
+                </div>
+                {whyData.box2_img && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <img src={whyData.box2_img} alt="Box 2 Preview" className="h-16 w-16 object-contain rounded border bg-white p-1" />
+                    <span className="text-xs text-gray-500 truncate max-w-xs">{whyData.box2_img}</span>
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 2 Titre</label>
+                <input
+                  type="text"
+                  value={whyData.box2_title}
+                  onChange={(e) => setWhyData({ ...whyData, box2_title: e.target.value })}
+                  className="w-full px-3 py-1.5 border rounded text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 2 Description</label>
+                <textarea
+                  value={whyData.box2_desc}
+                  onChange={(e) => setWhyData({ ...whyData, box2_desc: e.target.value })}
+                  className="w-full px-3 py-1.5 border rounded text-sm bg-white"
+                  rows="2"
+                ></textarea>
+              </div>
             </div>
-            <div className="p-3 border rounded bg-gray-50">
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Box 3 Titre</label>
-              <input
-                type="text"
-                value={whyData.box3_title}
-                onChange={(e) => setWhyData({ ...whyData, box3_title: e.target.value })}
-                className="w-full px-3 py-1.5 border rounded mb-2 text-sm"
-              />
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Box 3 Description</label>
-              <textarea
-                value={whyData.box3_desc}
-                onChange={(e) => setWhyData({ ...whyData, box3_desc: e.target.value })}
-                className="w-full px-3 py-1.5 border rounded text-sm"
-                rows="2"
-              ></textarea>
+
+            {/* Box 3 */}
+            <div className="p-4 border rounded-lg bg-gray-50 space-y-3">
+              <div className="flex items-center justify-between border-b pb-2">
+                <span className="font-semibold text-sm text-gray-800">Box 3 : {whyData.box3_title || 'Guides privés'}</span>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 3 Image / Icon</label>
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                    <span>Choose PC</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, (url) => setWhyData(prev => ({ ...prev, box3_img: url })))}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal((url) => setWhyData(prev => ({ ...prev, box3_img: url })))}
+                    className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                  >
+                    <span>🖼️</span> Choose Gallery
+                  </button>
+                </div>
+                {whyData.box3_img && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <img src={whyData.box3_img} alt="Box 3 Preview" className="h-16 w-16 object-contain rounded border bg-white p-1" />
+                    <span className="text-xs text-gray-500 truncate max-w-xs">{whyData.box3_img}</span>
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 3 Titre</label>
+                <input
+                  type="text"
+                  value={whyData.box3_title}
+                  onChange={(e) => setWhyData({ ...whyData, box3_title: e.target.value })}
+                  className="w-full px-3 py-1.5 border rounded text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 3 Description</label>
+                <textarea
+                  value={whyData.box3_desc}
+                  onChange={(e) => setWhyData({ ...whyData, box3_desc: e.target.value })}
+                  className="w-full px-3 py-1.5 border rounded text-sm bg-white"
+                  rows="2"
+                ></textarea>
+              </div>
             </div>
-            <div className="p-3 border rounded bg-gray-50">
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Box 4 Titre</label>
-              <input
-                type="text"
-                value={whyData.box4_title}
-                onChange={(e) => setWhyData({ ...whyData, box4_title: e.target.value })}
-                className="w-full px-3 py-1.5 border rounded mb-2 text-sm"
-              />
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Box 4 Description</label>
-              <textarea
-                value={whyData.box4_desc}
-                onChange={(e) => setWhyData({ ...whyData, box4_desc: e.target.value })}
-                className="w-full px-3 py-1.5 border rounded text-sm"
-                rows="2"
-              ></textarea>
+
+            {/* Box 4 */}
+            <div className="p-4 border rounded-lg bg-gray-50 space-y-3">
+              <div className="flex items-center justify-between border-b pb-2">
+                <span className="font-semibold text-sm text-gray-800">Box 4 : {whyData.box4_title || 'Assistance voyage 24h/24 et 7j/7'}</span>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 4 Image / Icon</label>
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                    <span>Choose PC</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, (url) => setWhyData(prev => ({ ...prev, box4_img: url })))}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal((url) => setWhyData(prev => ({ ...prev, box4_img: url })))}
+                    className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                  >
+                    <span>🖼️</span> Choose Gallery
+                  </button>
+                </div>
+                {whyData.box4_img && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <img src={whyData.box4_img} alt="Box 4 Preview" className="h-16 w-16 object-contain rounded border bg-white p-1" />
+                    <span className="text-xs text-gray-500 truncate max-w-xs">{whyData.box4_img}</span>
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 4 Titre</label>
+                <input
+                  type="text"
+                  value={whyData.box4_title}
+                  onChange={(e) => setWhyData({ ...whyData, box4_title: e.target.value })}
+                  className="w-full px-3 py-1.5 border rounded text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Box 4 Description</label>
+                <textarea
+                  value={whyData.box4_desc}
+                  onChange={(e) => setWhyData({ ...whyData, box4_desc: e.target.value })}
+                  className="w-full px-3 py-1.5 border rounded text-sm bg-white"
+                  rows="2"
+                ></textarea>
+              </div>
             </div>
           </div>
 
@@ -3330,50 +3615,80 @@ export default function AdminIndeDuNordPage() {
             </button>
           </div>
         </form>
+      </div>
 
-        {/* Why Theme & Styling */}
-        <div className="mt-8 pt-6 border-t border-gray-200 space-y-6">
-          <h4 className="font-semibold text-gray-800 text-md">Why Section Theme & Styling</h4>
-          {Object.keys(DEFAULT_WHY_THEME).map((element) => (
-            <HeroThemeControls
-              key={element}
-              title={{
-                section: 'Why Section Container (.why-indeora)',
-                heading: 'Why Heading Wrapper (.why-heading)',
-                eyebrow: 'Why Eyebrow Text (.eyebrow)',
-                title: 'Why Title Text (h2)',
-                titleEm: 'Why Title Emphasized Text (em)',
-                link: 'Why Link (.text-link)',
-                grid: 'Why Grid Container (.why-grid)',
-                article: 'Why Card Box (<article>)',
-                illustration: 'Why Card Illustration Icon (.why-illustration)',
-                boxTitle: 'Why Card Box Title (h3)',
-                boxDesc: 'Why Card Box Description (<p>)'
-              }[element] || element}
-              value={{ ...DEFAULT_WHY_THEME[element], ...(whyTheme[element] || {}) }}
-              onChange={(field, value) => handleWhyThemeChange(element, field, value)}
-            />
-          ))}
-          <div className="flex gap-4 pt-4 border-t">
-            <button
-              type="button"
-              disabled={savingWhyTheme}
-              onClick={() => saveSection('page_gange_spiritualite_theme_why', whyTheme, setSavingWhyTheme)}
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition disabled:opacity-50 text-sm"
-            >
-              {savingWhyTheme ? 'Enregistrement...' : 'Enregistrer Why Theme'}
-            </button>
-            <button
-              type="button"
-              disabled={savingWhyTheme}
-              onClick={() => resetSection('page_gange_spiritualite_theme_why', DEFAULT_WHY_THEME, setWhyTheme, setSavingWhyTheme)}
-              className="px-6 py-2.5 border rounded-lg hover:bg-gray-50 text-gray-700 font-semibold text-sm disabled:opacity-50"
-            >
-              Réinitialiser Why Theme
-            </button>
+      {/* Gallery Picker Modal */}
+      {galleryOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden">
+            <div className="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                  <span>🖼️</span> Choose from Gallery
+                </h3>
+                <p className="text-xs text-gray-500 mt-1">Select an image from uploaded gallery photos</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+              {loadingGallery ? (
+                <div className="py-12 flex flex-col items-center justify-center gap-3">
+                  <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                  <span className="text-sm text-gray-500 font-medium">Loading gallery images...</span>
+                </div>
+              ) : galleryImages.length === 0 ? (
+                <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                  <p className="text-sm text-gray-500">No images found in gallery.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {galleryImages.map((img, idx) => {
+                    const imgUrl = typeof img === 'string' ? img : (img.url || img.src);
+                    return (
+                      <div
+                        key={idx}
+                        onClick={() => {
+                          if (onSelectCallback) onSelectCallback(imgUrl);
+                          setGalleryOpen(false);
+                        }}
+                        className="group relative aspect-video rounded-xl overflow-hidden border border-gray-200 hover:border-emerald-500 cursor-pointer shadow-sm hover:shadow-md transition-all bg-gray-50"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt="Gallery item"
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <span className="px-3 py-1.5 bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-sm">
+                            Select Image
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 border-t border-gray-100 bg-white flex justify-end">
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

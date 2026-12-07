@@ -819,8 +819,11 @@ export default function Page({
           </div>
           <div className={"why-grid"} style={getStyleObj(whyTheme?.grid)}>
             <article style={getStyleObj(whyTheme?.article)}>
-              <span className={"why-illustration why-illustration-1"} aria-hidden={"true"} style={getStyleObj(whyTheme?.illustration)}>
-              </span>
+              {whyData?.box1_img ? (
+                <img src={whyData.box1_img} alt={whyData?.box1_title || "Experts locaux"} className={"why-illustration"} style={{ objectFit: 'contain', ...getStyleObj(whyTheme?.illustration) }} />
+              ) : (
+                <span className={"why-illustration why-illustration-1"} aria-hidden={"true"} style={getStyleObj(whyTheme?.illustration)}></span>
+              )}
               <h3 style={getStyleObj(whyTheme?.boxTitle)}>
                 {whyData?.box1_title || "Experts locaux"}
               </h3>
@@ -829,8 +832,11 @@ export default function Page({
               </p>
             </article>
             <article style={getStyleObj(whyTheme?.article)}>
-              <span className={"why-illustration why-illustration-2"} aria-hidden={"true"} style={getStyleObj(whyTheme?.illustration)}>
-              </span>
+              {whyData?.box2_img ? (
+                <img src={whyData.box2_img} alt={whyData?.box2_title || "Voyages sur mesure"} className={"why-illustration"} style={{ objectFit: 'contain', ...getStyleObj(whyTheme?.illustration) }} />
+              ) : (
+                <span className={"why-illustration why-illustration-2"} aria-hidden={"true"} style={getStyleObj(whyTheme?.illustration)}></span>
+              )}
               <h3 style={getStyleObj(whyTheme?.boxTitle)}>
                 {whyData?.box2_title || "Voyages sur mesure"}
               </h3>
@@ -839,8 +845,11 @@ export default function Page({
               </p>
             </article>
             <article style={getStyleObj(whyTheme?.article)}>
-              <span className={"why-illustration why-illustration-3"} aria-hidden={"true"} style={getStyleObj(whyTheme?.illustration)}>
-              </span>
+              {whyData?.box3_img ? (
+                <img src={whyData.box3_img} alt={whyData?.box3_title || "Guides privés"} className={"why-illustration"} style={{ objectFit: 'contain', ...getStyleObj(whyTheme?.illustration) }} />
+              ) : (
+                <span className={"why-illustration why-illustration-3"} aria-hidden={"true"} style={getStyleObj(whyTheme?.illustration)}></span>
+              )}
               <h3 style={getStyleObj(whyTheme?.boxTitle)}>
                 {whyData?.box3_title || "Guides privés"}
               </h3>
@@ -849,8 +858,11 @@ export default function Page({
               </p>
             </article>
             <article style={getStyleObj(whyTheme?.article)}>
-              <span className={"why-illustration why-illustration-4"} aria-hidden={"true"} style={getStyleObj(whyTheme?.illustration)}>
-              </span>
+              {whyData?.box4_img ? (
+                <img src={whyData.box4_img} alt={whyData?.box4_title || "Assistance voyage 24h/24 et 7j/7"} className={"why-illustration"} style={{ objectFit: 'contain', ...getStyleObj(whyTheme?.illustration) }} />
+              ) : (
+                <span className={"why-illustration why-illustration-4"} aria-hidden={"true"} style={getStyleObj(whyTheme?.illustration)}></span>
+              )}
               <h3 style={getStyleObj(whyTheme?.boxTitle)}>
                 {whyData?.box4_title || "Assistance voyage 24h/24 et 7j/7"}
               </h3>

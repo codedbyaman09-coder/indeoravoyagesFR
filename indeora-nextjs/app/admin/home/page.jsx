@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import HomeThemeManagement from './HomeThemeManagement';
 
 const DEFAULT_HERO = {
@@ -255,6 +255,41 @@ export default function AdminHomePage() {
   const [savingContact, setSavingContact] = useState(false);
   const [savingWhy, setSavingWhy] = useState(false);
 
+  // Gallery Picker Modal State
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [loadingGallery, setLoadingGallery] = useState(false);
+  const [activePickerCallback, setActivePickerCallback] = useState(null);
+
+  const openGalleryModal = (onSelectImage) => {
+    setActivePickerCallback(() => onSelectImage);
+    setGalleryOpen(true);
+    fetchGalleryImages();
+  };
+
+  const fetchGalleryImages = async () => {
+    setLoadingGallery(true);
+    try {
+      const res = await fetch('/api/admin/gallery');
+      const data = await res.json();
+      if (data.success) {
+        setGalleryImages(data.data || []);
+      }
+    } catch (err) {
+      console.error('Error fetching gallery images', err);
+    } finally {
+      setLoadingGallery(false);
+    }
+  };
+
+  const handleSelectFromGallery = (url) => {
+    if (activePickerCallback) {
+      activePickerCallback(url);
+    }
+    setGalleryOpen(false);
+    setActivePickerCallback(null);
+  };
+
   useEffect(() => {
     Promise.all([
       fetch('/api/admin/settings?key=home_hero').then(r => r.json()),
@@ -434,8 +469,25 @@ export default function AdminHomePage() {
             <div><label className="block text-sm font-medium text-gray-700 mb-1">Button Link</label><input type="text" name="btnLink" value={heroData.btnLink} onChange={handleHeroChange} className="w-full px-4 py-2 border rounded-lg focus:ring-1 focus:ring-blue-500 outline-none" required /></div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Background Image</label>
-              <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setHeroData, 'bgImage')} className="w-full px-4 py-2 border rounded-lg focus:outline-none" />
-              {heroData.bgImage && <img src={heroData.bgImage} alt="Preview" className="h-20 mt-2 object-cover rounded" />}
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="cursor-pointer px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1.5 shadow-sm">
+                  <span>Choose PC</span>
+                  <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setHeroData, 'bgImage')} className="hidden" />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openGalleryModal((url) => setHeroData(prev => ({ ...prev, bgImage: url })))}
+                  className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  Choose Gallery
+                </button>
+              </div>
+              {heroData.bgImage && (
+                <div className="mt-2 relative inline-block">
+                  <img src={heroData.bgImage} alt="Preview" className="h-20 object-cover rounded border" />
+                  <span className="text-xs text-gray-500 block truncate max-w-xs">{heroData.bgImage}</span>
+                </div>
+              )}
             </div>
           </div>
           <div className="flex gap-4">
@@ -465,8 +517,20 @@ export default function AdminHomePage() {
                 <div><label className="block text-xs font-medium text-gray-500 mb-1">Description</label><textarea name="promise1Desc" value={welcomeData.promise1Desc} onChange={handleWelcomeChange} className="w-full px-3 py-2 text-sm border rounded" rows="2"></textarea></div>
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Icon Upload</label>
-                  <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setWelcomeData, 'promise1Img')} className="w-full text-sm" />
-                  {welcomeData.promise1Img && <img src={welcomeData.promise1Img} alt="Icon" className="h-10 mt-1" />}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                      <span>Choose PC</span>
+                      <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setWelcomeData, 'promise1Img')} className="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setWelcomeData(prev => ({ ...prev, promise1Img: url })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                    >
+                      Choose Gallery
+                    </button>
+                  </div>
+                  {welcomeData.promise1Img && <img src={welcomeData.promise1Img} alt="Icon" className="h-10 mt-2 object-contain" />}
                 </div>
               </div>
             </div>
@@ -479,8 +543,20 @@ export default function AdminHomePage() {
                 <div><label className="block text-xs font-medium text-gray-500 mb-1">Description</label><textarea name="promise2Desc" value={welcomeData.promise2Desc} onChange={handleWelcomeChange} className="w-full px-3 py-2 text-sm border rounded" rows="2"></textarea></div>
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Icon Upload</label>
-                  <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setWelcomeData, 'promise2Img')} className="w-full text-sm" />
-                  {welcomeData.promise2Img && <img src={welcomeData.promise2Img} alt="Icon" className="h-10 mt-1" />}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                      <span>Choose PC</span>
+                      <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setWelcomeData, 'promise2Img')} className="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setWelcomeData(prev => ({ ...prev, promise2Img: url })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                    >
+                      Choose Gallery
+                    </button>
+                  </div>
+                  {welcomeData.promise2Img && <img src={welcomeData.promise2Img} alt="Icon" className="h-10 mt-2 object-contain" />}
                 </div>
               </div>
             </div>
@@ -493,8 +569,20 @@ export default function AdminHomePage() {
                 <div><label className="block text-xs font-medium text-gray-500 mb-1">Description</label><textarea name="promise3Desc" value={welcomeData.promise3Desc} onChange={handleWelcomeChange} className="w-full px-3 py-2 text-sm border rounded" rows="2"></textarea></div>
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Icon Upload</label>
-                  <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setWelcomeData, 'promise3Img')} className="w-full text-sm" />
-                  {welcomeData.promise3Img && <img src={welcomeData.promise3Img} alt="Icon" className="h-10 mt-1" />}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                      <span>Choose PC</span>
+                      <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setWelcomeData, 'promise3Img')} className="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setWelcomeData(prev => ({ ...prev, promise3Img: url })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                    >
+                      Choose Gallery
+                    </button>
+                  </div>
+                  {welcomeData.promise3Img && <img src={welcomeData.promise3Img} alt="Icon" className="h-10 mt-2 object-contain" />}
                 </div>
               </div>
             </div>
@@ -505,7 +593,19 @@ export default function AdminHomePage() {
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Upload Postcard</label>
-                  <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setWelcomeData, 'postcardImg')} className="w-full text-sm" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                      <span>Choose PC</span>
+                      <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setWelcomeData, 'postcardImg')} className="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setWelcomeData(prev => ({ ...prev, postcardImg: url })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                    >
+                      Choose Gallery
+                    </button>
+                  </div>
                   {welcomeData.postcardImg && <img src={welcomeData.postcardImg} alt="Postcard" className="h-20 mt-2 object-cover rounded" />}
                 </div>
               </div>
@@ -587,18 +687,30 @@ export default function AdminHomePage() {
                 <div><label className="block text-xs font-medium text-gray-500 mb-1">Itinerary</label><input type="text" name={`${tripKey}.itinerary`} value={collectionData[tripKey].itinerary} onChange={handleCollectionChange} className="w-full px-3 py-2 text-sm border rounded" /></div>
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Image Upload</label>
-                  <input type="file" accept="image/*" onChange={async (e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const formData = new FormData();
-                    formData.append('image', file);
-                    const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
-                    const data = await res.json();
-                    if (data.success) {
-                      setCollectionData(prev => ({ ...prev, [tripKey]: { ...prev[tripKey], img: data.url } }));
-                    }
-                  }} className="w-full text-sm" />
-                  {collectionData[tripKey].img && <img src={collectionData[tripKey].img} alt="preview" className="h-20 object-cover mt-2 rounded" />}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                      <span>Choose PC</span>
+                      <input type="file" accept="image/*" onChange={async (e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        const formData = new FormData();
+                        formData.append('image', file);
+                        const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
+                        const data = await res.json();
+                        if (data.success) {
+                          setCollectionData(prev => ({ ...prev, [tripKey]: { ...prev[tripKey], img: data.url } }));
+                        }
+                      }} className="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setCollectionData(prev => ({ ...prev, [tripKey]: { ...prev[tripKey], img: url } })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                    >
+                      Choose Gallery
+                    </button>
+                  </div>
+                  {collectionData[tripKey].img && <img src={collectionData[tripKey].img} alt="preview" className="h-20 object-cover mt-2 rounded border" />}
                 </div>
               </div>
             ))}
@@ -637,18 +749,30 @@ export default function AdminHomePage() {
                 <div><label className="block text-xs font-medium text-gray-500 mb-1">URL / Link</label><input type="text" name={`${destKey}.url`} value={destinationsData[destKey].url} onChange={handleDestinationsChange} className="w-full px-3 py-2 text-sm border rounded" /></div>
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Background Image Upload</label>
-                  <input type="file" accept="image/*" onChange={async (e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const formData = new FormData();
-                    formData.append('image', file);
-                    const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
-                    const data = await res.json();
-                    if (data.success) {
-                      setDestinationsData(prev => ({ ...prev, [destKey]: { ...prev[destKey], img: data.url } }));
-                    }
-                  }} className="w-full text-sm" />
-                  {destinationsData[destKey].img && <img src={destinationsData[destKey].img} alt="preview" className="h-20 object-cover mt-2 rounded" />}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                      <span>Choose PC</span>
+                      <input type="file" accept="image/*" onChange={async (e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        const formData = new FormData();
+                        formData.append('image', file);
+                        const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
+                        const data = await res.json();
+                        if (data.success) {
+                          setDestinationsData(prev => ({ ...prev, [destKey]: { ...prev[destKey], img: data.url } }));
+                        }
+                      }} className="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setDestinationsData(prev => ({ ...prev, [destKey]: { ...prev[destKey], img: url } })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                    >
+                      Choose Gallery
+                    </button>
+                  </div>
+                  {destinationsData[destKey].img && <img src={destinationsData[destKey].img} alt="preview" className="h-20 object-cover mt-2 rounded border" />}
                 </div>
               </div>
             ))}
@@ -695,18 +819,30 @@ export default function AdminHomePage() {
                 <div><label className="block text-sm font-medium text-gray-700 mb-1">Image Link URL</label><input type="text" name="imgUrl" value={inspirationData.imgUrl} onChange={handleInspirationChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Upload Image</label>
-                  <input type="file" accept="image/*" onChange={async (e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const formData = new FormData();
-                    formData.append('image', file);
-                    const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
-                    const data = await res.json();
-                    if (data.success) {
-                      setInspirationData(prev => ({ ...prev, img: data.url }));
-                    }
-                  }} className="w-full text-sm" />
-                  {inspirationData.img && <img src={inspirationData.img} alt="preview" className="h-20 object-cover mt-2 rounded" />}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                      <span>Choose PC</span>
+                      <input type="file" accept="image/*" onChange={async (e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        const formData = new FormData();
+                        formData.append('image', file);
+                        const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
+                        const data = await res.json();
+                        if (data.success) {
+                          setInspirationData(prev => ({ ...prev, img: data.url }));
+                        }
+                      }} className="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setInspirationData(prev => ({ ...prev, img: url })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                    >
+                      Choose Gallery
+                    </button>
+                  </div>
+                  {inspirationData.img && <img src={inspirationData.img} alt="preview" className="h-20 object-cover mt-2 rounded border" />}
                 </div>
               </div>
             </div>
@@ -737,18 +873,30 @@ export default function AdminHomePage() {
                 <div><label className="block text-xs font-medium text-gray-500 mb-1">Link URL</label><input type="text" name={`${rowKey}.linkUrl`} value={editorialData[rowKey].linkUrl} onChange={handleEditorialChange} className="w-full px-3 py-2 text-sm border rounded" /></div>
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Image Upload</label>
-                  <input type="file" accept="image/*" onChange={async (e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const formData = new FormData();
-                    formData.append('image', file);
-                    const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
-                    const data = await res.json();
-                    if (data.success) {
-                      setEditorialData(prev => ({ ...prev, [rowKey]: { ...prev[rowKey], img: data.url } }));
-                    }
-                  }} className="w-full text-sm" />
-                  {editorialData[rowKey].img && <img src={editorialData[rowKey].img} alt="preview" className="h-20 object-cover mt-2 rounded" />}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                      <span>Choose PC</span>
+                      <input type="file" accept="image/*" onChange={async (e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        const formData = new FormData();
+                        formData.append('image', file);
+                        const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
+                        const data = await res.json();
+                        if (data.success) {
+                          setEditorialData(prev => ({ ...prev, [rowKey]: { ...prev[rowKey], img: data.url } }));
+                        }
+                      }} className="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setEditorialData(prev => ({ ...prev, [rowKey]: { ...prev[rowKey], img: url } })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                    >
+                      Choose Gallery
+                    </button>
+                  </div>
+                  {editorialData[rowKey].img && <img src={editorialData[rowKey].img} alt="preview" className="h-20 object-cover mt-2 rounded border" />}
                 </div>
               </div>
             ))}
@@ -851,7 +999,65 @@ export default function AdminHomePage() {
                 <h4 className="font-semibold text-gray-700 mb-2">Detail Card {index + 1}</h4>
                 <div><label className="block text-xs font-medium text-gray-500 mb-1">Title</label><input type="text" name={`${itemKey}.title`} value={detailsData[itemKey].title} onChange={handleDetailsChange} className="w-full px-3 py-2 text-sm border rounded" /></div>
                 <div><label className="block text-xs font-medium text-gray-500 mb-1">Description</label><textarea name={`${itemKey}.desc`} value={detailsData[itemKey].desc} onChange={handleDetailsChange} className="w-full px-3 py-2 text-sm border rounded" rows="3"></textarea></div>
-                <div><label className="block text-xs font-medium text-gray-500 mb-1">Image URL</label><input type="text" name={`${itemKey}.img`} value={detailsData[itemKey].img} onChange={handleDetailsChange} className="w-full px-3 py-2 text-sm border rounded" /></div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">Image URL</label>
+                  <input type="text" name={`${itemKey}.img`} value={detailsData[itemKey].img} onChange={handleDetailsChange} className="w-full px-3 py-2 text-sm border rounded" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">Image Upload</label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                      <span>Choose PC</span>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const formData = new FormData();
+                          formData.append('image', file);
+                          try {
+                            const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
+                            const data = await res.json();
+                            if (data.success) {
+                              setDetailsData(prev => ({
+                                ...prev,
+                                [itemKey]: {
+                                  ...prev[itemKey],
+                                  img: data.url
+                                }
+                              }));
+                              alert('Image uploaded successfully!');
+                            } else {
+                              alert('Upload failed: ' + (data.message || 'Unknown error'));
+                            }
+                          } catch (error) {
+                            alert('Error uploading image.');
+                          }
+                        }} 
+                        className="hidden" 
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setDetailsData(prev => ({
+                        ...prev,
+                        [itemKey]: {
+                          ...prev[itemKey],
+                          img: url
+                        }
+                      })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                    >
+                      Choose Gallery
+                    </button>
+                  </div>
+                  {detailsData[itemKey]?.img && (
+                    <div className="mt-2">
+                      <img src={detailsData[itemKey].img} alt="Preview" className="h-16 w-auto object-cover rounded border" />
+                    </div>
+                  )}
+                </div>
                 <div><label className="block text-xs font-medium text-gray-500 mb-1">Image Alt</label><input type="text" name={`${itemKey}.imgAlt`} value={detailsData[itemKey].imgAlt} onChange={handleDetailsChange} className="w-full px-3 py-2 text-sm border rounded" /></div>
               </div>
             ))}
@@ -894,7 +1100,29 @@ export default function AdminHomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div><label className="block text-sm font-medium text-gray-700 mb-1">Image URL</label><input type="text" name="img" value={founderData.img} onChange={handleFounderChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
+              <input type="text" name="img" value={founderData.img} onChange={handleFounderChange} className="w-full px-4 py-2 border rounded-lg mb-2" required />
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="cursor-pointer px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1.5 shadow-sm">
+                  <span>Choose PC</span>
+                  <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, setFounderData, 'img')} className="hidden" />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openGalleryModal((url) => setFounderData(prev => ({ ...prev, img: url })))}
+                  className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  <span>🖼️</span> Choose Gallery
+                </button>
+              </div>
+              {founderData.img && (
+                <div className="mt-2 relative inline-block">
+                  <img src={founderData.img} alt="Preview" className="h-20 object-cover rounded border" />
+                  <span className="text-xs text-gray-500 block truncate max-w-xs">{founderData.img}</span>
+                </div>
+              )}
+            </div>
             <div><label className="block text-sm font-medium text-gray-700 mb-1">Image Alt Text</label><input type="text" name="imgAlt" value={founderData.imgAlt} onChange={handleFounderChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
           </div>
 
@@ -1078,41 +1306,55 @@ export default function AdminHomePage() {
                 <div><label className="block text-xs font-medium text-gray-500 mb-1">Description</label><textarea name={`${itemKey}.desc`} value={whyData[itemKey].desc} onChange={handleWhyChange} className="w-full px-3 py-2 text-sm border rounded" rows="3" required></textarea></div>
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Icon/Image</label>
-                  <div className="flex items-center gap-4">
-                    {whyData[itemKey].image ? (
-                      <img src={whyData[itemKey].image} alt="Icon preview" className="w-12 h-12 object-contain bg-gray-200 rounded p-1" />
-                    ) : (
-                      <div className="w-12 h-12 bg-gray-200 rounded p-1 flex items-center justify-center">
-                        <img 
-                          src={
-                            index === 0 ? '/why-icon-local.svg' : 
-                            index === 1 ? '/why-icon-tailored.svg' : 
-                            index === 2 ? '/why-icon-guides.svg' : 
-                            '/why-icon-assistance.svg'
-                          } 
-                          alt="Default icon" 
-                          className="w-8 h-8 object-contain opacity-50" 
-                        />
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center gap-4">
+                      {whyData[itemKey].image ? (
+                        <img src={whyData[itemKey].image} alt="Icon preview" className="w-12 h-12 object-contain bg-gray-200 rounded p-1 border" />
+                      ) : (
+                        <div className="w-12 h-12 bg-gray-200 rounded p-1 flex items-center justify-center">
+                          <img 
+                            src={
+                              index === 0 ? '/why-icon-local.svg' : 
+                              index === 1 ? '/why-icon-tailored.svg' : 
+                              index === 2 ? '/why-icon-guides.svg' : 
+                              '/why-icon-assistance.svg'
+                            } 
+                            alt="Default icon" 
+                            className="w-8 h-8 object-contain opacity-50" 
+                          />
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                          <span>Choose PC</span>
+                          <input type="file" accept="image/*" onChange={async (e) => {
+                            const file = e.target.files[0];
+                            if (!file) return;
+                            const formData = new FormData();
+                            formData.append('image', file);
+                            try {
+                              const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
+                              const data = await res.json();
+                              if (data.success) {
+                                setWhyData(prev => ({ ...prev, [itemKey]: { ...prev[itemKey], image: data.url } }));
+                                alert('Image uploaded successfully!');
+                              } else {
+                                alert('Upload failed.');
+                              }
+                            } catch (error) {
+                              alert('Error uploading image.');
+                            }
+                          }} className="hidden" />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => openGalleryModal((url) => setWhyData(prev => ({ ...prev, [itemKey]: { ...prev[itemKey], image: url } })))}
+                          className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                        >
+                          Choose Gallery
+                        </button>
                       </div>
-                    )}
-                    <input type="file" accept="image/*" onChange={async (e) => {
-                      const file = e.target.files[0];
-                      if (!file) return;
-                      const formData = new FormData();
-                      formData.append('image', file);
-                      try {
-                        const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
-                        const data = await res.json();
-                        if (data.success) {
-                          setWhyData(prev => ({ ...prev, [itemKey]: { ...prev[itemKey], image: data.url } }));
-                          alert('Image uploaded successfully!');
-                        } else {
-                          alert('Upload failed.');
-                        }
-                      } catch (error) {
-                        alert('Error uploading image.');
-                      }
-                    }} className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1129,6 +1371,72 @@ export default function AdminHomePage() {
           </div>
         </form>
       </div>
+
+      {/* Gallery Picker Modal */}
+      {galleryOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b">
+              <div>
+                <h3 className="text-xl font-bold text-gray-800">Select Image from Gallery</h3>
+                <p className="text-xs text-gray-500 mt-0.5">Click any image to select it for this section</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100 text-xl font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6">
+              {loadingGallery ? (
+                <div className="text-center py-16 text-gray-500">Loading gallery images...</div>
+              ) : galleryImages.length === 0 ? (
+                <div className="text-center py-16 text-gray-500">
+                  <p className="font-semibold text-base mb-1">No images found in gallery</p>
+                  <p className="text-xs">Upload images in the Media Gallery tab first.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {galleryImages.map((img, idx) => (
+                    <div
+                      key={idx}
+                      onClick={() => handleSelectFromGallery(img.url)}
+                      className="group relative cursor-pointer border rounded-xl overflow-hidden aspect-video bg-gray-50 hover:ring-2 hover:ring-blue-600 transition shadow-sm hover:shadow-md"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                        <span className="px-3 py-1 bg-white text-gray-900 rounded-lg text-xs font-semibold shadow">
+                          Choose
+                        </span>
+                      </div>
+                      <span className="absolute bottom-1 left-1 right-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded truncate">
+                        {img.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end px-6 py-4 border-t bg-gray-50">
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="px-5 py-2 border rounded-lg text-sm font-medium hover:bg-gray-100 transition text-gray-700"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

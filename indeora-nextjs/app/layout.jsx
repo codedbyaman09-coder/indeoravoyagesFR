@@ -20,7 +20,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
       <head>
         <link
           rel="preconnect"
@@ -42,6 +42,7 @@ export default function RootLayout({ children }) {
       <body
         id="page-top"
         className="general-page min-h-screen bg-indeora-white text-indeora-body"
+        suppressHydrationWarning
       >
         {children}
 

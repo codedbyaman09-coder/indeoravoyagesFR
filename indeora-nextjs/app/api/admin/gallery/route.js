@@ -36,26 +36,40 @@ export async function GET() {
 export async function POST(request) {
   try {
     const formData = await request.formData();
-    const file = formData.get('image');
+    // Accept single or multiple files ('images' or 'image' or 'file')
+    const files = formData.getAll('images').concat(formData.getAll('image')).concat(formData.getAll('file')).filter(Boolean);
 
-    if (!file) {
+    if (files.length === 0) {
       return NextResponse.json({ success: false, message: 'No file provided' }, { status: 400 });
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
     const dir = await getGalleryDir();
-    
-    const ext = file.name.split('.').pop() || 'png';
-    const fileName = `img-${Date.now()}.${ext}`;
-    const filePath = path.join(dir, fileName);
-    
-    await fs.writeFile(filePath, buffer);
+    const uploadedImages = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (typeof file === 'string') continue;
+
+      const bytes = await file.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+
+      const ext = file.name ? file.name.split('.').pop() : 'png';
+      const cleanBase = file.name ? file.name.substring(0, file.name.lastIndexOf('.')).replace(/[^a-zA-Z0-9_-]/g, '_') : 'img';
+      const fileName = `img-${Date.now()}-${i}-${cleanBase}.${ext}`;
+      const filePath = path.join(dir, fileName);
+
+      await fs.writeFile(filePath, buffer);
+
+      uploadedImages.push({
+        name: fileName,
+        url: `/uploads/gallery/${fileName}`
+      });
+    }
 
     return NextResponse.json({ 
       success: true, 
-      data: { name: fileName, url: `/uploads/gallery/${fileName}` } 
+      data: uploadedImages.length === 1 ? uploadedImages[0] : uploadedImages,
+      images: uploadedImages
     });
   } catch (error) {
     console.error('Gallery POST Error:', error);

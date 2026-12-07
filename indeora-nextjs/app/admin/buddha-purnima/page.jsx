@@ -389,6 +389,38 @@ function HeroThemeControls({ title, value, onChange }) {
 }
 
 export function BuddhaPurnimaAdminPage() {
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [loadingGallery, setLoadingGallery] = useState(false);
+  const [activePickerCallback, setActivePickerCallback] = useState(null);
+
+  const fetchGalleryImages = async () => {
+    try {
+      setLoadingGallery(true);
+      const res = await fetch('/api/admin/gallery');
+      const data = await res.json();
+      if (data.success) {
+        setGalleryImages(data.data || data.images || []);
+      }
+    } catch (e) {
+      console.error('Error fetching gallery:', e);
+    } finally {
+      setLoadingGallery(false);
+    }
+  };
+
+  const openGalleryModal = (callback) => {
+    setActivePickerCallback(() => callback);
+    setGalleryOpen(true);
+    fetchGalleryImages();
+  };
+
+  const selectGalleryImage = (imgUrl) => {
+    if (activePickerCallback) {
+      activePickerCallback(imgUrl);
+    }
+    setGalleryOpen(false);
+  };
   const [heroData, setHeroData] = useState(DEFAULT_HERO);
   const [heroTheme, setHeroTheme] = useState(DEFAULT_HERO_THEME);
   const [savingHeroTheme, setSavingHeroTheme] = useState(false);
@@ -971,14 +1003,34 @@ export function BuddhaPurnimaAdminPage() {
             </div>
             <div>
               <label className="block text-sm text-gray-700 mb-1">Hero Image</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleImageUpload(e, (url) => setHeroData({ ...heroData, image: url }))}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none"
-              />
+              <div className="flex flex-wrap items-center gap-4 p-3 bg-blue-50/50 rounded-lg border border-blue-100">
+                <div className="flex-1 min-w-[200px]">
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Choose PC</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, (url) => setHeroData({ ...heroData, image: url }))}
+                    className="w-full px-3 py-1.5 border rounded-lg focus:outline-none bg-white text-sm"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal((url) => setHeroData(prev => ({ ...prev, image: url })))}
+                    className="px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-lg font-medium text-xs transition flex items-center gap-1.5 shadow-sm"
+                  >
+                    <span>🖼️</span> Choose Gallery
+                  </button>
+                </div>
+              </div>
               {heroData.image && (
                 <div className="mt-2">
+                  <input
+                    type="text"
+                    value={heroData.image}
+                    onChange={(e) => setHeroData({ ...heroData, image: e.target.value })}
+                    className="w-full px-3 py-1.5 border rounded-lg text-xs bg-gray-50 mb-2"
+                  />
                   <img src={heroData.image} alt={heroData.imageAlt || "Hero preview"} className="h-28 object-cover rounded shadow-sm" />
                 </div>
               )}
@@ -1509,12 +1561,26 @@ export function BuddhaPurnimaAdminPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-600 mb-1">Image URL / Upload</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleImageUpload(e, (url) => setArticlesData({ ...articlesData, traditions: { ...articlesData.traditions, image: url } }))}
-                  className="w-full px-2.5 py-1.5 border border-gray-300 rounded text-xs bg-white cursor-pointer file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 mb-1.5"
-                />
+                <div className="flex flex-wrap items-center gap-3 p-2 bg-blue-50/50 rounded-lg border border-blue-100 mb-2">
+                  <div className="flex-1 min-w-[180px]">
+                    <span className="block text-[11px] font-medium text-gray-600 mb-1">Choose PC</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, (url) => setArticlesData({ ...articlesData, traditions: { ...articlesData.traditions, image: url } }))}
+                      className="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-white cursor-pointer file:mr-2 file:py-0.5 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
+                    />
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setArticlesData(prev => ({ ...prev, traditions: { ...prev.traditions, image: url } })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded font-medium text-xs transition flex items-center gap-1 shadow-sm mt-3"
+                    >
+                      <span>🖼️</span> Choose Gallery
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={articlesData.traditions?.image || ''}
@@ -2392,6 +2458,77 @@ export function BuddhaPurnimaAdminPage() {
           </div>
         </div>
       </div>
+
+      {/* Gallery Picker Modal */}
+      {galleryOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden">
+            <div className="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                  <span>🖼️</span> Choose from Gallery
+                </h3>
+                <p className="text-xs text-gray-500 mt-1">Select an image from uploaded gallery photos</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-gray-50/30">
+              {loadingGallery ? (
+                <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+                  <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                  <span className="text-sm font-medium">Loading gallery images...</span>
+                </div>
+              ) : galleryImages.length === 0 ? (
+                <div className="text-center py-16 text-gray-400 text-sm">
+                  No images found in gallery (/public/uploads/gallery)
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {galleryImages.map((img, index) => {
+                    const imgUrl = typeof img === 'string' ? img : (img.url || img.path);
+                    return (
+                      <div
+                        key={index}
+                        onClick={() => selectGalleryImage(imgUrl)}
+                        className="group relative aspect-video bg-gray-100 rounded-xl overflow-hidden border-2 border-transparent hover:border-emerald-500 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt="Gallery item"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          loading="lazy"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <span className="px-3 py-1.5 bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-sm">
+                            Select Image
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 border-t border-gray-100 bg-white flex justify-end">
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

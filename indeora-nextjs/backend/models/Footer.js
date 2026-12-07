@@ -5,31 +5,41 @@ class FooterModel {
   // COMMON DATABASE HELPERS
   // ==========================================
   static async getSetting(key) {
-    const [rows] = await pool.execute(
-      'SELECT setting_value FROM settings WHERE setting_key = ? LIMIT 1',
-      [key]
-    );
+    try {
+      const [rows] = await pool.execute(
+        'SELECT setting_value FROM settings WHERE setting_key = ? LIMIT 1',
+        [key]
+      );
 
-    if (rows && rows.length > 0) {
-      const val = rows[0].setting_value;
-      return typeof val === 'string' ? JSON.parse(val) : val;
+      if (rows && rows.length > 0) {
+        const val = rows[0].setting_value;
+        return typeof val === 'string' ? JSON.parse(val) : val;
+      }
+    } catch (error) {
+      // Graceful fallback without crashing server components or spamming logs
+      return null;
     }
 
     return null;
   }
 
   static async saveSetting(key, data) {
-    const val =
-      typeof data === 'object' && data !== null
-        ? JSON.stringify(data)
-        : data;
+    try {
+      const val =
+        typeof data === 'object' && data !== null
+          ? JSON.stringify(data)
+          : data;
 
-    await pool.execute(
-      'INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?',
-      [key, val, val]
-    );
+      await pool.execute(
+        'INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?',
+        [key, val, val]
+      );
 
-    return true;
+      return true;
+    } catch (error) {
+      console.error(`Error saving footer setting ${key}:`, error);
+      throw error;
+    }
   }
 
   // ==========================================

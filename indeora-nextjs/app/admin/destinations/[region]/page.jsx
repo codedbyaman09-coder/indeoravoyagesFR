@@ -9694,6 +9694,41 @@ export default function RegionAdminPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState('');
 
+  // Gallery Picker Modal State
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [loadingGallery, setLoadingGallery] = useState(false);
+  const [activePickerCallback, setActivePickerCallback] = useState(null);
+
+  const openGalleryModal = (callback) => {
+    setActivePickerCallback(() => callback);
+    setGalleryOpen(true);
+    fetchGalleryImages();
+  };
+
+  const fetchGalleryImages = async () => {
+    setLoadingGallery(true);
+    try {
+      const res = await fetch('/api/admin/gallery');
+      const data = await res.json();
+      if (data.success) {
+        setGalleryImages(data.data || []);
+      }
+    } catch (err) {
+      console.error('Error fetching gallery images', err);
+    } finally {
+      setLoadingGallery(false);
+    }
+  };
+
+  const handleSelectFromGallery = (url) => {
+    if (activePickerCallback) {
+      activePickerCallback(url);
+    }
+    setGalleryOpen(false);
+    setActivePickerCallback(null);
+  };
+
   const [sectionThemes, setSectionThemes] = useState({});
   const [themeSaving, setThemeSaving] = useState('');
   const [themeLoaded, setThemeLoaded] = useState({});
@@ -10097,27 +10132,32 @@ export default function RegionAdminPage() {
     setIsSaving(false);
   };
 
-  const updatePlace = (index, field, value) => {
-    const newPlaces = [...placesData];
-    if (!newPlaces[index]) {
-      newPlaces[index] = { place_number: '', place_name: '', description1: '', description2: '', link_text: '', link_url: '' };
-    }
-    newPlaces[index][field] = value;
-    setPlacesData(newPlaces);
+    const updatePlace = (index, field, value) => {
+    setPlacesData(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : { ...item }));
   };
 const resetPlace1 = () => {
-  const def = getRegionDefaultPlaces(region)[0];
+  const defaultPlaces = getRegionDefaultPlaces(region);
+  const def = defaultPlaces?.[0];
+  const fallbackUttarakhandPlace1 = {
+    place_number: '01',
+    place_name: 'Rishikesh, le Gange et les ashrams',
+    description1: 'Rishikesh se situe au pied de l’Himalaya, sur les rives du Gange. Les ashrams et les pratiques de yoga constituent un fil important de découverte, à distinguer des activités de plein air. Le séjour peut privilégier la vie spirituelle, les promenades ou une activité précise, selon les conditions et vos attentes.',
+    description2: 'Choisissez le sens de l’étape avant les activités. Une séance, une visite expliquée et une marche calme peuvent former une journée cohérente sans devoir ajouter une excursion sportive.',
+    link_text: 'Repères sur Incredible India',
+    link_url: 'https://www.incredibleindia.gov.in/en/uttarakhand/rishikesh'
+  };
+  const targetDef = (region === 'uttarakhand' || !def) ? fallbackUttarakhandPlace1 : def;
   setPlacesData(prev =>
     prev.map((place, index) =>
       index === 0
         ? {
             ...place,
-            place_number: def.place_number,
-            place_name: def.place_name,
-            description1: def.description1,
-            description2: def.description2,
-            link_text: def.link_text,
-            link_url: def.link_url
+            place_number: targetDef.place_number,
+            place_name: targetDef.place_name,
+            description1: targetDef.description1,
+            description2: targetDef.description2,
+            link_text: targetDef.link_text,
+            link_url: targetDef.link_url
           }
         : place
     )
@@ -10361,17 +10401,26 @@ const savePlace3 = async () => {
   const resetCulture = () => {
     const defaultThemes = getRegionDefaultThemes(region);
     const def = defaultThemes.find(t => t.theme_id === 'culture') || defaultThemes[0];
+    const fallbackRajasthanCulture = {
+      eyebrow: 'LES GESTES ET LES RÉCITS',
+      title: 'Arts, métiers et rencontres.',
+      desc1: 'Les cours, les façades et les décors des palais constituent un premier langage visuel. Pour prolonger cette lecture, choisissez une rencontre autour d’une matière ou d’un objet, plutôt qu’une succession de boutiques sans explication des techniques.',
+      desc2: 'Une rencontre prend une autre dimension lorsqu’une personne vous explique son geste ou sa création. Nous cherchons avec vous les expériences qui correspondent à vos centres d’intérêt, en respectant les usages et le temps des personnes qui vous accueillent.',
+      link_text: 'Découvrir les rencontres d’artisans',
+      link_url: '/rencontres-artisans'
+    };
+    const targetDef = (region === 'rajasthan' || !def) ? fallbackRajasthanCulture : def;
     setThemesData(prev =>
       prev.map(theme =>
         theme.theme_id === 'culture'
           ? {
               ...theme,
-              eyebrow: def.eyebrow,
-              title: def.title,
-              desc1: def.desc1,
-              desc2: def.desc2,
-              link_text: def.link_text,
-              link_url: def.link_url
+              eyebrow: targetDef.eyebrow,
+              title: targetDef.title,
+              desc1: targetDef.desc1,
+              desc2: targetDef.desc2,
+              link_text: targetDef.link_text,
+              link_url: targetDef.link_url
             }
           : theme
       )
@@ -10611,9 +10660,7 @@ const savePlace3 = async () => {
   };
 
   const updateTheme = (index, field, value) => {
-    const newThemes = [...themesData];
-    newThemes[index][field] = value;
-    setThemesData(newThemes);
+    setThemesData(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : { ...item }));
   };
   const resetPrepArticle1 = () => {
     const def = getRegionDefaultPreparation(region);
@@ -11218,12 +11265,24 @@ const savePlace3 = async () => {
           <form onSubmit={handleSave} className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Background Image</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none"
-              />
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <label className="cursor-pointer px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1.5 shadow-sm">
+                  <span>Choose PC</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openGalleryModal((url) => setHeroImage(url))}
+                  className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  Choose Gallery
+                </button>
+              </div>
               {(heroImage || `/state-hero-${region}-1600.webp`) && (
                 <div className="mt-4">
                   <p className="text-sm text-gray-500 mb-2">Current Image Preview:</p>
@@ -11318,7 +11377,24 @@ const savePlace3 = async () => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Map Image Upload</label>
-                <input type="file" accept="image/*" onChange={handleMapImageUpload} className="w-full px-4 py-2 border rounded-lg focus:outline-none" />
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <label className="cursor-pointer px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1.5 shadow-sm">
+                    <span>Choose PC</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleMapImageUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal((url) => setGuideData(prev => ({ ...prev, mapImage: url })))}
+                    className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1.5 shadow-sm"
+                  >
+                    Choose Gallery
+                  </button>
+                </div>
                 {guideData.mapImage && (
                   <div className="mt-4">
                     <p className="text-sm text-gray-500 mb-2">Current Map Image:</p>
@@ -11390,7 +11466,24 @@ const savePlace3 = async () => {
                 </div>
                 <div className="mt-4">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Navigation Background Image</label>
-                  <input type="file" accept="image/*" onChange={handleNavImageUpload} className="w-full px-4 py-2 border rounded-lg focus:outline-none" />
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <label className="cursor-pointer px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1.5 shadow-sm">
+                      <span>Choose PC</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleNavImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setGuideData(prev => ({ ...prev, navImage: url })))}
+                      className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1.5 shadow-sm"
+                    >
+                      Choose Gallery
+                    </button>
+                  </div>
                   {guideData.navImage && (
                     <div className="mt-4">
                       <p className="text-sm text-gray-500 mb-2">Current Navigation Image:</p>
@@ -11449,25 +11542,42 @@ const savePlace3 = async () => {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Image Upload</label>
-                    <input type="file" accept="image/*" onChange={async (e) => {
-                      const file = e.target.files[0];
-                      if (!file) return;
-                      const formData = new FormData();
-                      formData.append('logo', file);
-                      try {
-                        const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
-                        const data = await res.json();
-                        if (data.success) {
-                          setGuideData(prev => ({ ...prev, storyImage: data.url }));
-                          setMessage('Story Image uploaded successfully!');
-                          setTimeout(() => setMessage(''), 3000);
-                        } else {
-                          alert('Upload failed.');
-                        }
-                      } catch (error) {
-                        alert('Error uploading story image.');
-                      }
-                    }} className="w-full px-4 py-2 border rounded-lg focus:outline-none" />
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      <label className="cursor-pointer px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1.5 shadow-sm">
+                        <span>Choose PC</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const file = e.target.files[0];
+                            if (!file) return;
+                            const formData = new FormData();
+                            formData.append('logo', file);
+                            try {
+                              const res = await fetch('/api/admin/upload-image', { method: 'POST', body: formData });
+                              const data = await res.json();
+                              if (data.success) {
+                                setGuideData(prev => ({ ...prev, storyImage: data.url }));
+                                setMessage('Story Image uploaded successfully!');
+                                setTimeout(() => setMessage(''), 3000);
+                              } else {
+                                alert('Upload failed.');
+                              }
+                            } catch (error) {
+                              alert('Error uploading story image.');
+                            }
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => openGalleryModal((url) => setGuideData(prev => ({ ...prev, storyImage: url })))}
+                        className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1.5 shadow-sm"
+                      >
+                        Choose Gallery
+                      </button>
+                    </div>
                     {(guideData.storyImage || getRegionDefaultGuide(region).storyImage) && (
                       <div className="mt-4">
                         <p className="text-sm text-gray-500 mb-2">Current Image Preview:</p>
@@ -12258,7 +12368,24 @@ const savePlace3 = async () => {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Image (Icon)</label>
                   <div className="flex items-center gap-4">
                     <img src={whyData.box1_img || '/why-icon-local.svg'} alt="Box 1 Icon" className="w-12 h-12 object-contain bg-gray-200 rounded" />
-                    <input type="file" accept="image/*" onChange={(e) => handleWhyImageUpload(e, 1)} className="text-sm text-gray-500" />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <label className="cursor-pointer px-3 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                        <span>Choose PC</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleWhyImageUpload(e, 1)}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => openGalleryModal((url) => setWhyData(prev => ({ ...prev, [`box1_img`]: url })))}
+                        className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                      >
+                        Choose Gallery
+                      </button>
+                    </div>
                     <input type="text" placeholder="Or Image URL" value={whyData.box1_img || ''} onChange={e => setWhyData(prev => ({...prev, box1_img: e.target.value}))} className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-gray-900" />
                   </div>
                 </div>
@@ -12278,7 +12405,24 @@ const savePlace3 = async () => {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Image (Icon)</label>
                   <div className="flex items-center gap-4">
                     <img src={whyData.box2_img || '/why-icon-tailored.svg'} alt="Box 2 Icon" className="w-12 h-12 object-contain bg-gray-200 rounded" />
-                    <input type="file" accept="image/*" onChange={(e) => handleWhyImageUpload(e, 2)} className="text-sm text-gray-500" />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <label className="cursor-pointer px-3 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                        <span>Choose PC</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleWhyImageUpload(e, 2)}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => openGalleryModal((url) => setWhyData(prev => ({ ...prev, [`box2_img`]: url })))}
+                        className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                      >
+                        Choose Gallery
+                      </button>
+                    </div>
                     <input type="text" placeholder="Or Image URL" value={whyData.box2_img || ''} onChange={e => setWhyData(prev => ({...prev, box2_img: e.target.value}))} className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-gray-900" />
                   </div>
                 </div>
@@ -12298,7 +12442,24 @@ const savePlace3 = async () => {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Image (Icon)</label>
                   <div className="flex items-center gap-4">
                     <img src={whyData.box3_img || '/why-icon-guides.svg'} alt="Box 3 Icon" className="w-12 h-12 object-contain bg-gray-200 rounded" />
-                    <input type="file" accept="image/*" onChange={(e) => handleWhyImageUpload(e, 3)} className="text-sm text-gray-500" />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <label className="cursor-pointer px-3 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                        <span>Choose PC</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleWhyImageUpload(e, 3)}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => openGalleryModal((url) => setWhyData(prev => ({ ...prev, [`box3_img`]: url })))}
+                        className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                      >
+                        Choose Gallery
+                      </button>
+                    </div>
                     <input type="text" placeholder="Or Image URL" value={whyData.box3_img || ''} onChange={e => setWhyData(prev => ({...prev, box3_img: e.target.value}))} className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-gray-900" />
                   </div>
                 </div>
@@ -12318,7 +12479,24 @@ const savePlace3 = async () => {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Image (Icon)</label>
                   <div className="flex items-center gap-4">
                     <img src={whyData.box4_img || '/why-icon-assistance.svg'} alt="Box 4 Icon" className="w-12 h-12 object-contain bg-gray-200 rounded" />
-                    <input type="file" accept="image/*" onChange={(e) => handleWhyImageUpload(e, 4)} className="text-sm text-gray-500" />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <label className="cursor-pointer px-3 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                        <span>Choose PC</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleWhyImageUpload(e, 4)}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => openGalleryModal((url) => setWhyData(prev => ({ ...prev, [`box4_img`]: url })))}
+                        className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                      >
+                        Choose Gallery
+                      </button>
+                    </div>
                     <input type="text" placeholder="Or Image URL" value={whyData.box4_img || ''} onChange={e => setWhyData(prev => ({...prev, box4_img: e.target.value}))} className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-gray-900" />
                   </div>
                 </div>
@@ -12351,6 +12529,72 @@ const savePlace3 = async () => {
         )}
 
       </div>
+
+      {/* Gallery Picker Modal */}
+      {galleryOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b">
+              <div>
+                <h3 className="text-xl font-bold text-gray-800">Select Image from Gallery</h3>
+                <p className="text-xs text-gray-500 mt-0.5">Click any image to select it for this section</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100 text-xl font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6">
+              {loadingGallery ? (
+                <div className="text-center py-16 text-gray-500">Loading gallery images...</div>
+              ) : galleryImages.length === 0 ? (
+                <div className="text-center py-16 text-gray-500">
+                  <p className="font-semibold text-base mb-1">No images found in gallery</p>
+                  <p className="text-xs">Upload images in the Media Gallery tab first.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {galleryImages.map((img, idx) => (
+                    <div
+                      key={idx}
+                      onClick={() => handleSelectFromGallery(img.url)}
+                      className="group relative cursor-pointer border rounded-xl overflow-hidden aspect-video bg-gray-50 hover:ring-2 hover:ring-blue-600 transition shadow-sm hover:shadow-md"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                        <span className="px-3 py-1 bg-white text-gray-900 rounded-lg text-xs font-semibold shadow">
+                          Choose
+                        </span>
+                      </div>
+                      <span className="absolute bottom-1 left-1 right-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded truncate">
+                        {img.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end px-6 py-4 border-t bg-gray-50">
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="px-5 py-2 border rounded-xl font-medium text-gray-700 hover:bg-gray-100 transition text-sm"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

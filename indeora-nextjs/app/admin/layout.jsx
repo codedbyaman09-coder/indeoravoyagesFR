@@ -1,15 +1,71 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 export default function AdminLayout({ children }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [authorized, setAuthorized] = useState(pathname === '/admin/login');
+  const [checkingAuth, setCheckingAuth] = useState(pathname !== '/admin/login');
+
+  useEffect(() => {
+    // If we are on login page, skip check
+    if (pathname === '/admin/login') {
+      setAuthorized(true);
+      setCheckingAuth(false);
+      return;
+    }
+
+    let isMounted = true;
+    const checkAuth = async () => {
+      try {
+        const res = await fetch('/api/auth/me', { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error('Unauthorized');
+        }
+        const data = await res.json();
+        if (data.success && isMounted) {
+          setAuthorized(true);
+          setCheckingAuth(false);
+        } else {
+          throw new Error('Unauthorized');
+        }
+      } catch (error) {
+        if (isMounted) {
+          setAuthorized(false);
+          setCheckingAuth(false);
+          router.replace('/admin/login');
+        }
+      }
+    };
+
+    checkAuth();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [pathname, router]);
 
   // Do not show the sidebar on the login page
   if (pathname === '/admin/login') {
     return <>{children}</>;
+  }
+
+  if (checkingAuth) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-100 font-sans">
+        <div className="text-center p-8 bg-white rounded-xl shadow-md border border-gray-100 flex flex-col items-center gap-4">
+          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-gray-600 font-medium text-sm">Vérification de la session admin...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authorized) {
+    return null;
   }
 
   const handleLogout = async () => {

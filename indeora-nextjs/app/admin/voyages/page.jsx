@@ -1600,6 +1600,41 @@ export default function AdminVoyagesPage() {
   const [saveSuccess, setSaveSuccess] = useState('');
   const [error, setError] = useState('');
 
+  // Gallery Picker Modal State
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [loadingGallery, setLoadingGallery] = useState(false);
+  const [activePickerCallback, setActivePickerCallback] = useState(null);
+
+  const openGalleryModal = (callback) => {
+    setActivePickerCallback(() => callback);
+    setGalleryOpen(true);
+    fetchGalleryImages();
+  };
+
+  const fetchGalleryImages = async () => {
+    setLoadingGallery(true);
+    try {
+      const res = await fetch('/api/admin/gallery');
+      const data = await res.json();
+      if (data.success) {
+        setGalleryImages(data.data || []);
+      }
+    } catch (err) {
+      console.error('Error fetching gallery images', err);
+    } finally {
+      setLoadingGallery(false);
+    }
+  };
+
+  const handleSelectFromGallery = (url) => {
+    if (activePickerCallback) {
+      activePickerCallback(url);
+    }
+    setGalleryOpen(false);
+    setActivePickerCallback(null);
+  };
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -2489,19 +2524,31 @@ export default function AdminVoyagesPage() {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-2">
                   IMAGE D’ARRIÈRE-PLAN (HERO IMAGE)
                 </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    setUploadingImage(true);
-                    handleImageUpload(e, (url) => {
-                      setHeroData((prev) => ({ ...prev, image: url }));
-                      setUploadingImage(false);
-                    });
-                  }}
-                  disabled={uploadingImage}
-                  className="w-full px-3.5 py-2 border border-gray-300 rounded-lg focus:outline-none text-sm bg-white"
-                />
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <label className="cursor-pointer px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1.5 shadow-sm">
+                    <span>Choose PC</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        setUploadingImage(true);
+                        handleImageUpload(e, (url) => {
+                          setHeroData((prev) => ({ ...prev, image: url }));
+                          setUploadingImage(false);
+                        });
+                      }}
+                      disabled={uploadingImage}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal((url) => setHeroData((prev) => ({ ...prev, image: url })))}
+                    className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1.5 shadow-sm"
+                  >
+                    Choose Gallery
+                  </button>
+                </div>
                 {uploadingImage && (
                   <p className="text-xs text-emerald-600 mt-1">Téléchargement en cours...</p>
                 )}
@@ -2861,18 +2908,30 @@ export default function AdminVoyagesPage() {
                       </div>
                       <div>
                         <label className="block text-gray-600 mb-1">Image URL / Upload</label>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => {
-                            setUploadingCardIndex(idx);
-                            handleImageUpload(e, (url) => {
-                              updateTrip(idx, 'image', url);
-                              setUploadingCardIndex(null);
-                            });
-                          }}
-                          className="w-full text-xs mb-1"
-                        />
+                        <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                          <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                            <span>Choose PC</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => {
+                                setUploadingCardIndex(idx);
+                                handleImageUpload(e, (url) => {
+                                  updateTrip(idx, 'image', url);
+                                  setUploadingCardIndex(null);
+                                });
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => openGalleryModal((url) => updateTrip(idx, 'image', url))}
+                            className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                          >
+                            Choose Gallery
+                          </button>
+                        </div>
                         {uploadingCardIndex === idx && <span className="text-[10px] text-emerald-600">Téléchargement...</span>}
                         <input
                           type="text"
@@ -3045,18 +3104,30 @@ export default function AdminVoyagesPage() {
                               <img src={trip.image} alt={trip.title} className="w-full h-full object-cover" />
                             </div>
                           )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                              setUploadingRegionCardIndex(idx);
-                              handleImageUpload(e, (url) => {
-                                updateRegionTrip(idx, 'image', url);
-                                setUploadingRegionCardIndex(null);
-                              });
-                            }}
-                            className="w-full text-xs mb-1"
-                          />
+                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                            <label className="cursor-pointer px-3 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                              <span>Choose PC</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  setUploadingRegionCardIndex(idx);
+                                  handleImageUpload(e, (url) => {
+                                    updateRegionTrip(idx, 'image', url);
+                                    setUploadingRegionCardIndex(null);
+                                  });
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => openGalleryModal((url) => updateRegionTrip(idx, 'image', url))}
+                              className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                            >
+                              Choose Gallery
+                            </button>
+                          </div>
                           {uploadingRegionCardIndex === idx && <span className="text-[10px] text-emerald-600 block">Téléchargement...</span>}
                           <input
                             type="text"
@@ -3257,18 +3328,30 @@ export default function AdminVoyagesPage() {
                               <img src={trip.image} alt={trip.title} className="w-full h-full object-cover" />
                             </div>
                           )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                              setUploadingRegionCardIndex(idx);
-                              handleImageUpload(e, (url) => {
-                                updateRegionTrip(idx, 'image', url);
-                                setUploadingRegionCardIndex(null);
-                              });
-                            }}
-                            className="w-full text-xs mb-1"
-                          />
+                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                            <label className="cursor-pointer px-3 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                              <span>Choose PC</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  setUploadingRegionCardIndex(idx);
+                                  handleImageUpload(e, (url) => {
+                                    updateRegionTrip(idx, 'image', url);
+                                    setUploadingRegionCardIndex(null);
+                                  });
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => openGalleryModal((url) => updateRegionTrip(idx, 'image', url))}
+                              className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                            >
+                              Choose Gallery
+                            </button>
+                          </div>
                           {uploadingRegionCardIndex === idx && <span className="text-[10px] text-emerald-600 block">Téléchargement...</span>}
                           <input
                             type="text"
@@ -3464,18 +3547,30 @@ export default function AdminVoyagesPage() {
                               <img src={trip.image} alt={trip.title} className="w-full h-full object-cover" />
                             </div>
                           )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                              setUploadingRegionCardIndex(idx);
-                              handleImageUpload(e, (url) => {
-                                updateRegionTrip(idx, 'image', url);
-                                setUploadingRegionCardIndex(null);
-                              });
-                            }}
-                            className="w-full text-xs mb-1"
-                          />
+                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                            <label className="cursor-pointer px-3 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                              <span>Choose PC</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  setUploadingRegionCardIndex(idx);
+                                  handleImageUpload(e, (url) => {
+                                    updateRegionTrip(idx, 'image', url);
+                                    setUploadingRegionCardIndex(null);
+                                  });
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => openGalleryModal((url) => updateRegionTrip(idx, 'image', url))}
+                              className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                            >
+                              Choose Gallery
+                            </button>
+                          </div>
                           {uploadingRegionCardIndex === idx && <span className="text-[10px] text-emerald-600 block">Téléchargement...</span>}
                           <input
                             type="text"
@@ -3671,18 +3766,30 @@ export default function AdminVoyagesPage() {
                               <img src={trip.image} alt={trip.title} className="w-full h-full object-cover" />
                             </div>
                           )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                              setUploadingRegionCardIndex(idx);
-                              handleImageUpload(e, (url) => {
-                                updateRegionTrip(idx, 'image', url);
-                                setUploadingRegionCardIndex(null);
-                              });
-                            }}
-                            className="w-full text-xs mb-1"
-                          />
+                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                            <label className="cursor-pointer px-3 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                              <span>Choose PC</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  setUploadingRegionCardIndex(idx);
+                                  handleImageUpload(e, (url) => {
+                                    updateRegionTrip(idx, 'image', url);
+                                    setUploadingRegionCardIndex(null);
+                                  });
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => openGalleryModal((url) => updateRegionTrip(idx, 'image', url))}
+                              className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                            >
+                              Choose Gallery
+                            </button>
+                          </div>
                           {uploadingRegionCardIndex === idx && <span className="text-[10px] text-emerald-600 block">Téléchargement...</span>}
                           <input
                             type="text"
@@ -4105,19 +4212,31 @@ export default function AdminVoyagesPage() {
                         <label className="block text-[11px] font-semibold text-gray-600 mb-1">
                           Icône — Télécharger image / SVG
                         </label>
-                        <input
-                          type="file"
-                          accept="image/*,.svg"
-                          disabled={uploadingWhyCardIndex === idx}
-                          onChange={(e) => {
-                            setUploadingWhyCardIndex(idx);
-                            handleImageUpload(e, (url) => {
-                              updateWhyCard(idx, 'icon', url);
-                              setUploadingWhyCardIndex(null);
-                            });
-                          }}
-                          className="w-full text-xs px-2 py-1.5 border border-gray-300 rounded bg-white file:mr-2 file:py-0.5 file:px-2 file:rounded file:border-0 file:text-[11px] file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 cursor-pointer"
-                        />
+                        <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                          <label className="cursor-pointer px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                            <span>Choose PC</span>
+                            <input
+                              type="file"
+                              accept="image/*,.svg"
+                              disabled={uploadingWhyCardIndex === idx}
+                              onChange={(e) => {
+                                setUploadingWhyCardIndex(idx);
+                                handleImageUpload(e, (url) => {
+                                  updateWhyCard(idx, 'icon', url);
+                                  setUploadingWhyCardIndex(null);
+                                });
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => openGalleryModal((url) => updateWhyCard(idx, 'icon', url))}
+                            className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                          >
+                            Choose Gallery
+                          </button>
+                        </div>
                         {uploadingWhyCardIndex === idx && (
                           <p className="text-[11px] text-emerald-600 mt-0.5">Téléchargement en cours...</p>
                         )}
@@ -4217,6 +4336,72 @@ export default function AdminVoyagesPage() {
 
         </div>
       </div>
+
+      {/* Gallery Picker Modal */}
+      {galleryOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b">
+              <div>
+                <h3 className="text-xl font-bold text-gray-800">Select Image from Gallery</h3>
+                <p className="text-xs text-gray-500 mt-0.5">Click any image to select it for this section</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100 text-xl font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6">
+              {loadingGallery ? (
+                <div className="text-center py-16 text-gray-500">Loading gallery images...</div>
+              ) : galleryImages.length === 0 ? (
+                <div className="text-center py-16 text-gray-500">
+                  <p className="font-semibold text-base mb-1">No images found in gallery</p>
+                  <p className="text-xs">Upload images in the Media Gallery tab first.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {galleryImages.map((img, idx) => (
+                    <div
+                      key={idx}
+                      onClick={() => handleSelectFromGallery(img.url)}
+                      className="group relative cursor-pointer border rounded-xl overflow-hidden aspect-video bg-gray-50 hover:ring-2 hover:ring-blue-600 transition shadow-sm hover:shadow-md"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                        <span className="px-3 py-1 bg-white text-gray-900 rounded-lg text-xs font-semibold shadow">
+                          Choose
+                        </span>
+                      </div>
+                      <span className="absolute bottom-1 left-1 right-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded truncate">
+                        {img.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end px-6 py-4 border-t bg-gray-50">
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="px-5 py-2 border rounded-xl font-medium text-gray-700 hover:bg-gray-100 transition text-sm"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -51,7 +51,26 @@ const DEFAULT_CONTACTS = {
   "france_linkText": "",
   "france_linkUrl": ""
 };
+const DEFAULT_FORM_FIELDS = [
+  { id: 'name', label: 'Votre nom', type: 'text', placeholder: '', required: true, enabled: true },
+  { id: 'email', label: 'Votre adresse e-mail', type: 'email', placeholder: '', required: true, enabled: true },
+  { id: 'phone', label: 'Votre téléphone', type: 'tel', placeholder: 'Facultatif · avec indicatif du pays', required: true, enabled: true },
+  { id: 'contact', label: 'Votre interlocuteur', type: 'select', options: ['Vishnu · Inde', 'Xavier · France', 'Je souhaite vos conseils'], required: false, enabled: true },
+  { id: 'destination', label: 'La région qui vous attire', type: 'select', options: ['Je souhaite vos conseils', 'Rajasthan / Inde du Nord', 'Tamil Nadu / Kerala / Inde du Sud', 'Himalaya & Ladakh', 'Gange & spiritualité', 'Yoga & Ayurveda'], required: false, enabled: true },
+  { id: 'travelers', label: 'Nombre de voyageurs', type: 'number', placeholder: '2', defaultValue: '2', required: true, enabled: true },
+  { id: 'dates', label: 'Dates ou période envisagées', type: 'text', placeholder: 'Par exemple : février, deux semaines', required: true, enabled: true },
+  { id: 'budget', label: 'Budget indicatif par personne', type: 'text', placeholder: 'Facultatif · hors vols internationaux', required: true, enabled: true },
+  { id: 'wishes', label: 'Vos envies', type: 'textarea', placeholder: 'Ce que vous aimez, les lieux dont vous rêvez, votre rythme…', required: true, enabled: true }
+];
+
+const DEFAULT_FORM_BUTTONS = [
+  { id: 'btn_prepare', label: 'PRÉPARER MON MESSAGE', action: 'prepare', linkUrl: '', bgColor: '', textColor: '', enabled: true },
+  { id: 'btn_send', label: 'SEND EMAIL', action: 'send_email', linkUrl: '', bgColor: '#c7ac78', textColor: '#1d252c', enabled: true }
+];
+
 const DEFAULT_ENQUIRY = {
+  formButtons: DEFAULT_FORM_BUTTONS,
+  formFields: DEFAULT_FORM_FIELDS,
   "asideTitle": "Parlons de votre projet de voyage.",
   "asideDesc1": "Vous n’avez pas besoin d’avoir tout décidé. Une période, quelques lieux ou une façon de voyager suffisent pour commencer.",
   "asideDesc2": "Vishnu et l’équipe Indeora vous accompagnent en français pour construire la suite.",
@@ -239,6 +258,39 @@ export default function CreerMonVoyageAdminPage() {
   }
 
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [loadingGallery, setLoadingGallery] = useState(false);
+  const [activePickerCallback, setActivePickerCallback] = useState(null);
+
+  const fetchGalleryImages = async () => {
+    try {
+      setLoadingGallery(true);
+      const res = await fetch('/api/admin/gallery');
+      const data = await res.json();
+      if (data.success) {
+        setGalleryImages(data.data || data.images || []);
+      }
+    } catch (e) {
+      console.error('Error fetching gallery:', e);
+    } finally {
+      setLoadingGallery(false);
+    }
+  };
+
+  const openGalleryModal = (callback) => {
+    setActivePickerCallback(() => callback);
+    setGalleryOpen(true);
+    fetchGalleryImages();
+  };
+
+  const selectGalleryImage = (imgUrl) => {
+    if (activePickerCallback) {
+      activePickerCallback(imgUrl);
+    }
+    setGalleryOpen(false);
+  };
+
 
   const handleImageUpload = async (e, sectionKey, fieldKey) => {
     const file = e.target.files?.[0];
@@ -303,17 +355,36 @@ export default function CreerMonVoyageAdminPage() {
                     value={data[section.key]?.[key] ?? ''}
                     onChange={e => setData(p => ({ ...p, [section.key]: { ...p[section.key], [key]: e.target.value } }))}
                   />
-                  <div className="pt-1">
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">
-                      Upload Image (Télécharger un fichier)
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      disabled={uploadingImage}
-                      onChange={e => handleImageUpload(e, section.key, key)}
-                      className="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-gray-100 hover:file:bg-gray-200 file:cursor-pointer border border-gray-300 rounded-lg p-1 bg-white focus:outline-none"
-                    />
+                  <div className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        Choose PC
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingImage}
+                        onChange={e => handleImageUpload(e, section.key, key)}
+                        className="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-gray-100 hover:file:bg-gray-200 file:cursor-pointer border border-gray-300 rounded-lg p-1 bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => openGalleryModal((url) => {
+                          setData(p => ({
+                            ...p,
+                            [section.key]: {
+                              ...p[section.key],
+                              [key]: url
+                            }
+                          }));
+                        })}
+                        className="w-full sm:w-auto px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-lg font-medium text-xs transition flex items-center justify-center gap-1.5 shadow-sm"
+                      >
+                        <span>🖼️</span> Choose Gallery
+                      </button>
+                    </div>
                   </div>
                   {data[section.key]?.[key] && (
                     <div className="flex items-center gap-2 mt-2 bg-gray-50 p-2 rounded-lg border border-gray-200">
@@ -336,6 +407,520 @@ export default function CreerMonVoyageAdminPage() {
               </label>
             );
           })}
+
+          {/* Custom Form Fields Manager */}
+          {section.key === 'enquiry' && (
+            <div className="md:col-span-2 mt-4 pt-6 border-t border-gray-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                    <span>📋</span> Gestion des champs du formulaire (Modifier / Ajouter des champs)
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Modifiez les labels, placeholders, options, activez/désactivez ou ajoutez de nouveaux champs personnalisés.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentFields = Array.isArray(data.enquiry?.formFields) ? data.enquiry.formFields : DEFAULT_FORM_FIELDS;
+                    const newField = {
+                      id: 'custom_' + Date.now(),
+                      label: 'Nouveau champ',
+                      type: 'text',
+                      placeholder: '',
+                      required: false,
+                      enabled: true,
+                      options: []
+                    };
+                    setData(p => ({
+                      ...p,
+                      enquiry: {
+                        ...p.enquiry,
+                        formFields: [...currentFields, newField]
+                      }
+                    }));
+                  }}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm transition flex items-center gap-1.5"
+                >
+                  <span>＋</span> Ajouter un nouveau champ
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {(Array.isArray(data.enquiry?.formFields) ? data.enquiry.formFields : DEFAULT_FORM_FIELDS).map((field, fIdx) => (
+                  <div key={field.id || fIdx} className={`p-4 rounded-xl border transition ${field.enabled !== false ? 'bg-gray-50 border-gray-200' : 'bg-gray-100/70 border-dashed border-gray-300 opacity-60'}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-gray-200">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full bg-gray-200 text-gray-700 text-xs font-bold flex items-center justify-center">
+                          {fIdx + 1}
+                        </span>
+                        <span className="font-semibold text-sm text-gray-800">
+                          {field.label || 'Champ sans titre'}
+                        </span>
+                        <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-600 font-mono">
+                          {field.type || 'text'}
+                        </span>
+                        {field.required && (
+                          <span className="text-xs px-2 py-0.5 rounded bg-red-100 text-red-600 font-medium">
+                            Obligatoire
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={field.enabled !== false}
+                            onChange={(e) => {
+                              const currentFields = Array.isArray(data.enquiry?.formFields) ? [...data.enquiry.formFields] : [...DEFAULT_FORM_FIELDS];
+                              currentFields[fIdx].enabled = e.target.checked;
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formFields: currentFields }
+                              }));
+                            }}
+                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          <span>{field.enabled !== false ? 'Activé' : 'Désactivé'}</span>
+                        </label>
+
+                        {/* Move Up */}
+                        {fIdx > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const currentFields = Array.isArray(data.enquiry?.formFields) ? [...data.enquiry.formFields] : [...DEFAULT_FORM_FIELDS];
+                              const temp = currentFields[fIdx - 1];
+                              currentFields[fIdx - 1] = currentFields[fIdx];
+                              currentFields[fIdx] = temp;
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formFields: currentFields }
+                              }));
+                            }}
+                            className="p-1 hover:bg-gray-200 rounded text-gray-500 text-xs"
+                            title="Monter"
+                          >
+                            ▲
+                          </button>
+                        )}
+                        {/* Move Down */}
+                        {fIdx < (Array.isArray(data.enquiry?.formFields) ? data.enquiry.formFields.length : DEFAULT_FORM_FIELDS.length) - 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const currentFields = Array.isArray(data.enquiry?.formFields) ? [...data.enquiry.formFields] : [...DEFAULT_FORM_FIELDS];
+                              const temp = currentFields[fIdx + 1];
+                              currentFields[fIdx + 1] = currentFields[fIdx];
+                              currentFields[fIdx] = temp;
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formFields: currentFields }
+                              }));
+                            }}
+                            className="p-1 hover:bg-gray-200 rounded text-gray-500 text-xs"
+                            title="Descendre"
+                          >
+                            ▼
+                          </button>
+                        )}
+
+                        {/* Delete button (for custom or any fields) */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Supprimer le champ "${field.label}" ?`)) {
+                              const currentFields = (Array.isArray(data.enquiry?.formFields) ? data.enquiry.formFields : DEFAULT_FORM_FIELDS).filter((_, i) => i !== fIdx);
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formFields: currentFields }
+                              }));
+                            }
+                          }}
+                          className="px-2 py-1 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 rounded border border-red-200 ml-2"
+                        >
+                          Supprimer
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                      <div>
+                        <label className="block font-semibold text-gray-600 mb-1">Label du champ</label>
+                        <input
+                          type="text"
+                          value={field.label || ''}
+                          onChange={(e) => {
+                            const currentFields = Array.isArray(data.enquiry?.formFields) ? [...data.enquiry.formFields] : [...DEFAULT_FORM_FIELDS];
+                            currentFields[fIdx].label = e.target.value;
+                            setData(p => ({
+                              ...p,
+                              enquiry: { ...p.enquiry, formFields: currentFields }
+                            }));
+                          }}
+                          className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-gray-600 mb-1">Type de champ</label>
+                        <select
+                          value={field.type || 'text'}
+                          onChange={(e) => {
+                            const currentFields = Array.isArray(data.enquiry?.formFields) ? [...data.enquiry.formFields] : [...DEFAULT_FORM_FIELDS];
+                            currentFields[fIdx].type = e.target.value;
+                            if (e.target.value === 'select' && (!currentFields[fIdx].options || currentFields[fIdx].options.length === 0)) {
+                              currentFields[fIdx].options = ['Option 1', 'Option 2'];
+                            }
+                            setData(p => ({
+                              ...p,
+                              enquiry: { ...p.enquiry, formFields: currentFields }
+                            }));
+                          }}
+                          className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                        >
+                          <option value="text">Texte (court)</option>
+                          <option value="email">E-mail</option>
+                          <option value="tel">Téléphone</option>
+                          <option value="number">Nombre</option>
+                          <option value="select">Liste déroulante (Select)</option>
+                          <option value="textarea">Zone de texte (Long / Textarea)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-gray-600 mb-1">Placeholder (Exemple indicatif)</label>
+                        <input
+                          type="text"
+                          value={field.placeholder || ''}
+                          onChange={(e) => {
+                            const currentFields = Array.isArray(data.enquiry?.formFields) ? [...data.enquiry.formFields] : [...DEFAULT_FORM_FIELDS];
+                            currentFields[fIdx].placeholder = e.target.value;
+                            setData(p => ({
+                              ...p,
+                              enquiry: { ...p.enquiry, formFields: currentFields }
+                            }));
+                          }}
+                          className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-3 pt-4">
+                        <label className="flex items-center gap-1.5 font-semibold text-gray-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={!!field.required}
+                            onChange={(e) => {
+                              const currentFields = Array.isArray(data.enquiry?.formFields) ? [...data.enquiry.formFields] : [...DEFAULT_FORM_FIELDS];
+                              currentFields[fIdx].required = e.target.checked;
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formFields: currentFields }
+                              }));
+                            }}
+                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          <span>Champ obligatoire (*)</span>
+                        </label>
+                      </div>
+
+                      {field.type === 'select' && (
+                        <div className="sm:col-span-2 md:col-span-4 mt-2 p-3 bg-white rounded border border-gray-200">
+                          <label className="block font-semibold text-gray-700 mb-1">
+                            Options de la liste (une par ligne) :
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={Array.isArray(field.options) ? field.options.join('\n') : (field.options || '')}
+                            onChange={(e) => {
+                              const currentFields = Array.isArray(data.enquiry?.formFields) ? [...data.enquiry.formFields] : [...DEFAULT_FORM_FIELDS];
+                              currentFields[fIdx].options = e.target.value.split('\n');
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formFields: currentFields }
+                              }));
+                            }}
+                            placeholder="Option 1&#10;Option 2&#10;Option 3"
+                            className="w-full px-2.5 py-1.5 border rounded text-xs bg-white font-mono"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setData(p => ({
+                      ...p,
+                      enquiry: {
+                        ...p.enquiry,
+                        formFields: DEFAULT_FORM_FIELDS
+                      }
+                    }));
+                  }}
+                  className="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 border rounded hover:bg-gray-100 transition"
+                >
+                  ↺ Rétablir les 9 champs par défaut
+                </button>
+              </div>
+            </div>
+          )}
+          {/* Custom Form Buttons Manager */}
+          {section.key === 'enquiry' && (
+            <div className="md:col-span-2 mt-6 pt-6 border-t border-gray-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                    <span>🔘</span> Gestion des boutons du formulaire (Modifier / Ajouter des boutons)
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Modifiez le texte, l’action (Préparer message, Envoyer e-mail, Lien URL), les couleurs ou ajoutez de nouveaux boutons.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentButtons = Array.isArray(data.enquiry?.formButtons) ? data.enquiry.formButtons : DEFAULT_FORM_BUTTONS;
+                    const newBtn = {
+                      id: 'btn_' + Date.now(),
+                      label: 'Nouveau bouton',
+                      action: 'send_email',
+                      linkUrl: '',
+                      bgColor: '#c7ac78',
+                      textColor: '#1d252c',
+                      enabled: true
+                    };
+                    setData(p => ({
+                      ...p,
+                      enquiry: {
+                        ...p.enquiry,
+                        formButtons: [...currentButtons, newBtn]
+                      }
+                    }));
+                  }}
+                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-sm transition flex items-center gap-1.5"
+                >
+                  <span>＋</span> Ajouter un nouveau bouton
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {(Array.isArray(data.enquiry?.formButtons) ? data.enquiry.formButtons : DEFAULT_FORM_BUTTONS).map((btn, bIdx) => (
+                  <div key={btn.id || bIdx} className={`p-4 rounded-xl border transition ${btn.enabled !== false ? 'bg-amber-50/40 border-amber-200/70' : 'bg-gray-100/70 border-dashed border-gray-300 opacity-60'}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-gray-200">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full bg-amber-200 text-amber-800 text-xs font-bold flex items-center justify-center">
+                          {bIdx + 1}
+                        </span>
+                        <span className="font-semibold text-sm text-gray-800">
+                          {btn.label || 'Bouton sans texte'}
+                        </span>
+                        <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700 font-mono">
+                          {btn.action === 'prepare' ? 'Préparer Message (Afficher récapitulatif)' : btn.action === 'send_email' ? 'Envoyer E-mail direct' : 'Lien Web (URL)'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={btn.enabled !== false}
+                            onChange={(e) => {
+                              const currentButtons = Array.isArray(data.enquiry?.formButtons) ? [...data.enquiry.formButtons] : [...DEFAULT_FORM_BUTTONS];
+                              currentButtons[bIdx].enabled = e.target.checked;
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formButtons: currentButtons }
+                              }));
+                            }}
+                            className="rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                          />
+                          <span>{btn.enabled !== false ? 'Activé' : 'Désactivé'}</span>
+                        </label>
+
+                        {/* Move Up */}
+                        {bIdx > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const currentButtons = Array.isArray(data.enquiry?.formButtons) ? [...data.enquiry.formButtons] : [...DEFAULT_FORM_BUTTONS];
+                              const temp = currentButtons[bIdx - 1];
+                              currentButtons[bIdx - 1] = currentButtons[bIdx];
+                              currentButtons[bIdx] = temp;
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formButtons: currentButtons }
+                              }));
+                            }}
+                            className="p-1 hover:bg-gray-200 rounded text-gray-500 text-xs"
+                            title="Monter"
+                          >
+                            ▲
+                          </button>
+                        )}
+                        {/* Move Down */}
+                        {bIdx < (Array.isArray(data.enquiry?.formButtons) ? data.enquiry.formButtons.length : DEFAULT_FORM_BUTTONS.length) - 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const currentButtons = Array.isArray(data.enquiry?.formButtons) ? [...data.enquiry.formButtons] : [...DEFAULT_FORM_BUTTONS];
+                              const temp = currentButtons[bIdx + 1];
+                              currentButtons[bIdx + 1] = currentButtons[bIdx];
+                              currentButtons[bIdx] = temp;
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formButtons: currentButtons }
+                              }));
+                            }}
+                            className="p-1 hover:bg-gray-200 rounded text-gray-500 text-xs"
+                            title="Descendre"
+                          >
+                            ▼
+                          </button>
+                        )}
+
+                        {/* Delete button */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Supprimer le bouton "${btn.label}" ?`)) {
+                              const currentButtons = (Array.isArray(data.enquiry?.formButtons) ? data.enquiry.formButtons : DEFAULT_FORM_BUTTONS).filter((_, i) => i !== bIdx);
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formButtons: currentButtons }
+                              }));
+                            }
+                          }}
+                          className="px-2 py-1 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 rounded border border-red-200 ml-2"
+                        >
+                          Supprimer
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                      <div>
+                        <label className="block font-semibold text-gray-600 mb-1">Texte du bouton</label>
+                        <input
+                          type="text"
+                          value={btn.label || ''}
+                          onChange={(e) => {
+                            const currentButtons = Array.isArray(data.enquiry?.formButtons) ? [...data.enquiry.formButtons] : [...DEFAULT_FORM_BUTTONS];
+                            currentButtons[bIdx].label = e.target.value;
+                            setData(p => ({
+                              ...p,
+                              enquiry: { ...p.enquiry, formButtons: currentButtons }
+                            }));
+                          }}
+                          className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-gray-600 mb-1">Action au clic</label>
+                        <select
+                          value={btn.action || 'send_email'}
+                          onChange={(e) => {
+                            const currentButtons = Array.isArray(data.enquiry?.formButtons) ? [...data.enquiry.formButtons] : [...DEFAULT_FORM_BUTTONS];
+                            currentButtons[bIdx].action = e.target.value;
+                            setData(p => ({
+                              ...p,
+                              enquiry: { ...p.enquiry, formButtons: currentButtons }
+                            }));
+                          }}
+                          className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                        >
+                          <option value="prepare">Préparer mon message (Afficher message)</option>
+                          <option value="send_email">Envoyer E-mail (Ouvre messagerie / client mail)</option>
+                          <option value="link">Ouvrir un lien / URL (ex: WhatsApp, Page)</option>
+                        </select>
+                      </div>
+
+                      {btn.action === 'link' ? (
+                        <div>
+                          <label className="block font-semibold text-gray-600 mb-1">URL du lien (ex: https://...)</label>
+                          <input
+                            type="text"
+                            value={btn.linkUrl || ''}
+                            onChange={(e) => {
+                              const currentButtons = Array.isArray(data.enquiry?.formButtons) ? [...data.enquiry.formButtons] : [...DEFAULT_FORM_BUTTONS];
+                              currentButtons[bIdx].linkUrl = e.target.value;
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formButtons: currentButtons }
+                              }));
+                            }}
+                            placeholder="https://wa.me/... ou /contact"
+                            className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                          />
+                        </div>
+                      ) : (
+                        <div>
+                          <label className="block font-semibold text-gray-600 mb-1">Couleur d'arrière-plan (Optionnel)</label>
+                          <input
+                            type="text"
+                            value={btn.bgColor || ''}
+                            onChange={(e) => {
+                              const currentButtons = Array.isArray(data.enquiry?.formButtons) ? [...data.enquiry.formButtons] : [...DEFAULT_FORM_BUTTONS];
+                              currentButtons[bIdx].bgColor = e.target.value;
+                              setData(p => ({
+                                ...p,
+                                enquiry: { ...p.enquiry, formButtons: currentButtons }
+                              }));
+                            }}
+                            placeholder="#c7ac78 ou laissez vide"
+                            className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                          />
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block font-semibold text-gray-600 mb-1">Couleur du texte (Optionnel)</label>
+                        <input
+                          type="text"
+                          value={btn.textColor || ''}
+                          onChange={(e) => {
+                            const currentButtons = Array.isArray(data.enquiry?.formButtons) ? [...data.enquiry.formButtons] : [...DEFAULT_FORM_BUTTONS];
+                            currentButtons[bIdx].textColor = e.target.value;
+                            setData(p => ({
+                              ...p,
+                              enquiry: { ...p.enquiry, formButtons: currentButtons }
+                            }));
+                          }}
+                          placeholder="#1d252c ou laissez vide"
+                          className="w-full px-2.5 py-1.5 border rounded bg-white text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setData(p => ({
+                      ...p,
+                      enquiry: {
+                        ...p.enquiry,
+                        formButtons: DEFAULT_FORM_BUTTONS
+                      }
+                    }));
+                  }}
+                  className="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-800 border rounded hover:bg-gray-100 transition"
+                >
+                  ↺ Rétablir les 2 boutons par défaut
+                </button>
+              </div>
+            </div>
+          )}
+
+
         </div>
         <div className="flex items-center gap-4 mt-5">
           <button type="button" onClick={() => save(section.key, data[section.key])} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-lg disabled:opacity-50 text-sm shadow-sm transition">
@@ -421,5 +1006,77 @@ export default function CreerMonVoyageAdminPage() {
       @media(max-width:900px){.theme-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(max-width:540px){.theme-fields{grid-template-columns:1fr}}
     `}</style>
+
+    {/* Gallery Picker Modal */}
+    {galleryOpen && (
+      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden">
+          <div className="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+            <div>
+              <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <span>🖼️</span> Choose from Gallery
+              </h3>
+              <p className="text-xs text-gray-500 mt-1">Select an image from uploaded gallery photos</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGalleryOpen(false)}
+              className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-gray-50/30">
+            {loadingGallery ? (
+              <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+                <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                <span className="text-sm font-medium">Loading gallery images...</span>
+              </div>
+            ) : galleryImages.length === 0 ? (
+              <div className="text-center py-16 text-gray-400 text-sm">
+                No images found in gallery (/public/uploads/gallery)
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                {galleryImages.map((img, index) => {
+                  const imgUrl = typeof img === 'string' ? img : (img.url || img.path);
+                  return (
+                    <div
+                      key={index}
+                      onClick={() => selectGalleryImage(imgUrl)}
+                      className="group relative aspect-video bg-gray-100 rounded-xl overflow-hidden border-2 border-transparent hover:border-emerald-500 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200"
+                    >
+                      <img
+                        src={imgUrl}
+                        alt="Gallery item"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <span className="px-3 py-1.5 bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-sm">
+                          Select Image
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="p-4 border-t border-gray-100 bg-white flex justify-end">
+            <button
+              type="button"
+              onClick={() => setGalleryOpen(false)}
+              className="px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
   </div>;
 }
+

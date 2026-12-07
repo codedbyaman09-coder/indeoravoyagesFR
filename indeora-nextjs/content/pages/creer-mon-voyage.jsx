@@ -1,5 +1,26 @@
 'use client';
 
+const DEFAULT_FORM_BUTTONS = [
+  { id: 'btn_prepare', label: 'PRÉPARER MON MESSAGE', action: 'prepare', linkUrl: '', bgColor: '', textColor: '', enabled: true },
+  { id: 'btn_send', label: 'SEND EMAIL', action: 'send_email', linkUrl: '', bgColor: '#c7ac78', textColor: '#1d252c', enabled: true }
+];
+
+
+
+const DEFAULT_FORM_FIELDS = [
+  { id: 'name', label: 'Votre nom', type: 'text', placeholder: '', required: true, enabled: true },
+  { id: 'email', label: 'Votre adresse e-mail', type: 'email', placeholder: '', required: true, enabled: true },
+  { id: 'phone', label: 'Votre téléphone', type: 'tel', placeholder: 'Facultatif · avec indicatif du pays', required: true, enabled: true },
+  { id: 'contact', label: 'Votre interlocuteur', type: 'select', options: ['Vishnu · Inde', 'Xavier · France', 'Je souhaite vos conseils'], required: false, enabled: true },
+  { id: 'destination', label: 'La région qui vous attire', type: 'select', options: ['Je souhaite vos conseils', 'Rajasthan / Inde du Nord', 'Tamil Nadu / Kerala / Inde du Sud', 'Himalaya & Ladakh', 'Gange & spiritualité', 'Yoga & Ayurveda'], required: false, enabled: true },
+  { id: 'travelers', label: 'Nombre de voyageurs', type: 'number', placeholder: '2', defaultValue: '2', required: true, enabled: true },
+  { id: 'dates', label: 'Dates ou période envisagées', type: 'text', placeholder: 'Par exemple : février, deux semaines', required: true, enabled: true },
+  { id: 'budget', label: 'Budget indicatif par personne', type: 'text', placeholder: 'Facultatif · hors vols internationaux', required: true, enabled: true },
+  { id: 'wishes', label: 'Vos envies', type: 'textarea', placeholder: 'Ce que vous aimez, les lieux dont vous rêvez, votre rythme…', required: true, enabled: true }
+];
+
+import { useState } from 'react';
+
 export default function Page({
   heroData,
   heroTheme,
@@ -10,6 +31,39 @@ export default function Page({
   whyData,
   whyTheme
 }) {
+  const activeFormButtons = (enquiryData?.formButtons && Array.isArray(enquiryData.formButtons))
+    ? enquiryData.formButtons.filter(b => b.enabled !== false)
+    : DEFAULT_FORM_BUTTONS;
+
+  const activeFormFields = (enquiryData?.formFields && Array.isArray(enquiryData.formFields))
+    ? enquiryData.formFields.filter(f => f.enabled !== false)
+    : DEFAULT_FORM_FIELDS;
+
+  const [formData, setFormData] = useState(() => {
+    const initial = {
+      name: '',
+      email: '',
+      phone: '',
+      contact: '',
+      destination: '',
+      travelers: '2',
+      dates: '',
+      budget: '',
+      wishes: ''
+    };
+    activeFormFields.forEach(f => {
+      if (initial[f.id] === undefined) {
+        initial[f.id] = f.defaultValue || (f.type === 'select' && Array.isArray(f.options) && f.options.length > 0 ? f.options[0] : '');
+      }
+    });
+    return initial;
+  });
+
+  const [formErrors, setFormErrors] = useState({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [preparedMessage, setPreparedMessage] = useState('');
+  const [showFallback, setShowFallback] = useState(false);
+  const [copyStatus, setCopyStatus] = useState('');
   const getStyleObj = (s) => {
     if (!s) return {};
     const style = {};
@@ -131,6 +185,130 @@ export default function Page({
         "Gange & spiritualité",
         "Yoga & Ayurveda"
       ];
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+    if (formErrors[name]) {
+      setFormErrors(prev => {
+        const updated = { ...prev };
+        delete updated[name];
+        return updated;
+      });
+    }
+  };
+
+  const validateForm = () => {
+    const errors = {};
+    if (!formData.name.trim()) errors.name = 'Veuillez renseigner votre nom.';
+    if (!formData.email.trim()) {
+      errors.email = 'Veuillez renseigner votre adresse e-mail.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      errors.email = 'Veuillez saisir une adresse e-mail valide.';
+    }
+    if (!formData.phone.trim()) errors.phone = 'Veuillez renseigner votre numéro de téléphone.';
+    if (!formData.travelers.trim()) errors.travelers = 'Veuillez indiquer le nombre de voyageurs.';
+    if (!formData.dates.trim()) errors.dates = 'Veuillez indiquer les dates ou la période envisagée.';
+    if (!formData.budget.trim()) errors.budget = 'Veuillez indiquer votre budget indicatif par personne.';
+    if (!formData.wishes.trim()) errors.wishes = 'Veuillez préciser vos envies de voyage.';
+    return errors;
+  };
+
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setSubmitAttempted(true);
+
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+
+    setFormErrors({});
+
+    const contactPerson = formData.contact || (activeFormFields.find(f => f.id === 'contact')?.options?.[0] || contactOpts[0]);
+    const greeting = contactPerson.includes('Xavier') ? 'Xavier' : 'Vishnu';
+
+    let messageDetails = '';
+    activeFormFields.forEach(f => {
+      const val = (formData[f.id] || '').toString().trim();
+      if (f.id !== 'wishes') {
+        messageDetails += `${f.label} : ${val}\n`;
+      }
+    });
+    const wishesVal = (formData.wishes || '').toString().trim();
+    if (wishesVal) {
+      messageDetails += `\nMes envies :\n${wishesVal}`;
+    }
+
+    const message = `Bonjour ${greeting},\n\nJe souhaite imaginer un voyage en Inde.\n\n${messageDetails}`;
+
+    const recipientEmail = contactPerson.includes('Xavier')
+      ? 'xavier@indeoravoyages.com'
+      : 'bonjour@indeoravoyages.com';
+
+    const subject = encodeURIComponent(`Projet de voyage en Inde - ${formData.name.trim()}`);
+    const body = encodeURIComponent(message);
+    const mailtoUrl = `mailto:${recipientEmail}?subject=${subject}&body=${body}`;
+
+    setPreparedMessage(message);
+    setIsSubmitted(true);
+    setShowFallback(true);
+  };
+
+  const handleSendEmail = (e) => {
+    e.preventDefault();
+    setSubmitAttempted(true);
+
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+
+    setFormErrors({});
+
+    const contactPerson = formData.contact || (activeFormFields.find(f => f.id === 'contact')?.options?.[0] || contactOpts[0]);
+    const greeting = contactPerson.includes('Xavier') ? 'Xavier' : 'Vishnu';
+
+    let messageDetails = '';
+    activeFormFields.forEach(f => {
+      const val = (formData[f.id] || '').toString().trim();
+      if (f.id !== 'wishes') {
+        messageDetails += `${f.label} : ${val}\n`;
+      }
+    });
+    const wishesVal = (formData.wishes || '').toString().trim();
+    if (wishesVal) {
+      messageDetails += `\nMes envies :\n${wishesVal}`;
+    }
+
+    const message = `Bonjour ${greeting},\n\nJe souhaite imaginer un voyage en Inde.\n\n${messageDetails}`;
+
+    const recipientEmail = contactPerson.includes('Xavier')
+      ? 'xavier@indeoravoyages.com'
+      : 'bonjour@indeoravoyages.com';
+
+    const subject = encodeURIComponent(`Projet de voyage en Inde - ${formData.name.trim()}`);
+    const body = encodeURIComponent(message);
+
+    setPreparedMessage(message);
+    setIsSubmitted(true);
+    setShowFallback(true);
+
+    window.location.href = `mailto:${recipientEmail}?subject=${subject}&body=${body}`;
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(preparedMessage);
+      setCopyStatus('Message copié.');
+    } catch (e) {
+      setCopyStatus('Sélectionnez et copiez le message manuellement.');
+    }
+  };
 
   const renderTitle = (text) => {
     if (!text) return null;
@@ -358,7 +536,7 @@ export default function Page({
             </ol>
           </aside>
 
-          <form id="enquiry-form" style={getStyleObj(enquiryTheme?.form)}>
+          <form id="enquiry-form" onSubmit={handleSubmit} noValidate style={getStyleObj(enquiryTheme?.form)}>
             <div className="form-heading">
               <p className="eyebrow">
                 {enquiry.eyebrow}
@@ -369,130 +547,196 @@ export default function Page({
               <p>
                 {enquiry.desc}
               </p>
+
+              {submitAttempted && Object.keys(formErrors).length > 0 && (
+                <div style={{
+                  backgroundColor: '#fef2f2',
+                  border: '1px solid #f87171',
+                  borderRadius: '6px',
+                  padding: '12px 16px',
+                  color: '#b91c1c',
+                  fontSize: '14px',
+                  marginTop: '16px',
+                  lineHeight: '1.5'
+                }}>
+                  Veuillez remplir tous les champs obligatoires avant d’envoyer le formulaire.
+                </div>
+              )}
             </div>
 
-            <div className="form-row">
-              <label style={getStyleObj(enquiryTheme?.label)}>
-                {enquiry.nameLabel || 'Votre nom'}
-                <input
-                  name="name"
-                  autoComplete="name"
-                  required
-                  style={getStyleObj(enquiryTheme?.input)}
-                />
-              </label>
+            {/* Dynamic Form Fields */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              {activeFormFields.map((field) => {
+                const isFullWidth = field.type === 'textarea';
+                const optionsList = Array.isArray(field.options)
+                  ? field.options
+                  : (typeof field.options === 'string' ? field.options.split('\n').filter(Boolean) : []);
 
-              <label style={getStyleObj(enquiryTheme?.label)}>
-                {enquiry.emailLabel || 'Votre adresse e-mail'}
-                <input
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  style={getStyleObj(enquiryTheme?.input)}
-                />
-              </label>
+                return (
+                  <div
+                    key={field.id}
+                    className={isFullWidth ? "md:col-span-2" : "col-span-1"}
+                  >
+                    <label style={getStyleObj(enquiryTheme?.label)} className="block w-full">
+                      <span className="block mb-1.5 font-medium">
+                        {field.label} {field.required && <span style={{ color: '#dc2626' }}>*</span>}
+                      </span>
+
+                      {field.type === 'textarea' ? (
+                        <textarea
+                          name={field.id}
+                          rows={4}
+                          value={formData[field.id] ?? ''}
+                          onChange={handleInputChange}
+                          placeholder={field.placeholder || ''}
+                          style={{
+                            ...getStyleObj(enquiryTheme?.textarea),
+                            borderColor: formErrors[field.id] ? '#dc2626' : undefined,
+                            width: '100%'
+                          }}
+                        />
+                      ) : field.type === 'select' ? (
+                        <select
+                          name={field.id}
+                          value={formData[field.id] ?? (optionsList[0] || '')}
+                          onChange={handleInputChange}
+                          style={{
+                            ...getStyleObj(enquiryTheme?.select),
+                            borderColor: formErrors[field.id] ? '#dc2626' : undefined,
+                            width: '100%'
+                          }}
+                        >
+                          {optionsList.map((opt, oIdx) => (
+                            <option key={oIdx} value={opt}>{opt}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          name={field.id}
+                          type={field.type || 'text'}
+                          value={formData[field.id] ?? ''}
+                          onChange={handleInputChange}
+                          placeholder={field.placeholder || ''}
+                          autoComplete={field.id === 'name' ? 'name' : field.id === 'email' ? 'email' : field.id === 'phone' ? 'tel' : undefined}
+                          style={{
+                            ...getStyleObj(enquiryTheme?.input),
+                            borderColor: formErrors[field.id] ? '#dc2626' : undefined,
+                            width: '100%'
+                          }}
+                        />
+                      )}
+
+                      {formErrors[field.id] && (
+                        <span style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px', display: 'block' }}>
+                          {formErrors[field.id]}
+                        </span>
+                      )}
+                    </label>
+                  </div>
+                );
+              })}
             </div>
 
-            <div className="form-row">
-              <label style={getStyleObj(enquiryTheme?.label)}>
-                {enquiry.phoneLabel || 'Votre téléphone'}
-                <input
-                  name="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  placeholder={enquiry.phonePlaceholder || 'Facultatif · avec indicatif du pays'}
-                  style={getStyleObj(enquiryTheme?.input)}
-                />
-              </label>
+            {/* Dynamic Form Buttons */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', marginTop: '8px' }}>
+              {activeFormButtons.map((btn) => {
+                const btnStyle = {
+                  ...getStyleObj(enquiryTheme?.button),
+                  cursor: 'pointer',
+                  ...(btn.bgColor ? { backgroundColor: btn.bgColor, borderColor: btn.bgColor } : {}),
+                  ...(btn.textColor ? { color: btn.textColor } : {})
+                };
 
-              <label style={getStyleObj(enquiryTheme?.label)}>
-                {enquiry.contactLabel || 'Votre interlocuteur'}
-                <select name="contact" defaultValue={contactOpts[0]} style={getStyleObj(enquiryTheme?.select)}>
-                  {contactOpts.map((opt, i) => (
-                    <option key={i} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </label>
+                if (btn.action === 'prepare') {
+                  return (
+                    <button
+                      key={btn.id}
+                      type="submit"
+                      className="button gold"
+                      style={btnStyle}
+                    >
+                      {btn.label || 'PRÉPARER MON MESSAGE'}
+                    </button>
+                  );
+                }
+
+                if (btn.action === 'send_email') {
+                  return (
+                    <button
+                      key={btn.id}
+                      type="button"
+                      onClick={handleSendEmail}
+                      className="button gold"
+                      style={btnStyle}
+                    >
+                      {btn.label || 'SEND EMAIL'}
+                    </button>
+                  );
+                }
+
+                if (btn.action === 'link') {
+                  return (
+                    <a
+                      key={btn.id}
+                      href={btn.linkUrl || '#'}
+                      target={btn.linkUrl?.startsWith('http') ? '_blank' : undefined}
+                      rel={btn.linkUrl?.startsWith('http') ? 'noopener noreferrer' : undefined}
+                      className="button gold"
+                      style={{
+                        ...btnStyle,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      {btn.label || 'LIEN'}
+                    </a>
+                  );
+                }
+
+                return (
+                  <button
+                    key={btn.id}
+                    type="button"
+                    onClick={handleSendEmail}
+                    className="button gold"
+                    style={btnStyle}
+                  >
+                    {btn.label}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="form-row">
-              <label style={getStyleObj(enquiryTheme?.label)}>
-                {enquiry.destinationLabel || 'La région qui vous attire'}
-                <select
-                  name="destination"
-                  defaultValue={destinationOpts[0]}
-                  style={getStyleObj(enquiryTheme?.select)}
-                >
-                  {destinationOpts.map((opt, i) => (
-                    <option key={i} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </label>
+            {isSubmitted && (
+              <div style={{
+                backgroundColor: '#f0fdf4',
+                border: '1px solid #597262ff',
+                borderRadius: '8px',
+                padding: '16px 20px',
+                color: '#166534',
+                marginTop: '16px'
+              }}>
+                <div style={{ fontWeight: '600', fontSize: '16px', marginBottom: '4px' }}>
+                  ✓ Votre demande a été préparée avec succès !
+                </div>
+                <div style={{ fontSize: '14px', color: '#15803d', lineHeight: '1.5' }}>
+                  Notre équipe ({formData.contact || contactOpts[0]}) a bien pris note de votre projet et vous répondra dans les plus brefs délais.
+                </div>
+              </div>
+            )}
 
-              <label style={getStyleObj(enquiryTheme?.label)}>
-                {enquiry.travelersLabel || 'Nombre de voyageurs'}
-                <input
-                  name="travelers"
-                  type="number"
-                  min="1"
-                  max="100"
-                  defaultValue={enquiry.travelersDefault || '2'}
-                  required
-                  style={getStyleObj(enquiryTheme?.input)}
-                />
-              </label>
-            </div>
-
-            <div className="form-row">
-              <label style={getStyleObj(enquiryTheme?.label)}>
-                {enquiry.datesLabel || 'Dates ou période envisagées'}
-                <input
-                  name="dates"
-                  placeholder={enquiry.datesPlaceholder || 'Par exemple : février, deux semaines'}
-                  style={getStyleObj(enquiryTheme?.input)}
-                />
-              </label>
-
-              <label style={getStyleObj(enquiryTheme?.label)}>
-                {enquiry.budgetLabel || 'Budget indicatif par personne'}
-                <input
-                  name="budget"
-                  placeholder={enquiry.budgetPlaceholder || 'Facultatif · hors vols internationaux'}
-                  style={getStyleObj(enquiryTheme?.input)}
-                />
-              </label>
-            </div>
-
-            <label style={getStyleObj(enquiryTheme?.label)}>
-              {enquiry.wishesLabel || 'Vos envies'}
-              <textarea
-                name="wishes"
-                rows={6}
-                placeholder={enquiry.wishesPlaceholder || 'Ce que vous aimez, les lieux dont vous rêvez, votre rythme…'}
-                required
-                style={getStyleObj(enquiryTheme?.textarea)}
-              />
-            </label>
-
-            <button className="button gold" type="submit" style={getStyleObj(enquiryTheme?.button)}>
-              {enquiry.buttonText || 'PRÉPARER MON MESSAGE'}
-            </button>
-
-            <p className="form-note" style={getStyleObj(enquiryTheme?.note)}>
-              {enquiry.note || 'Le message s’ouvrira dans votre messagerie. Il sera envoyé uniquement lorsque vous choisirez de l’envoyer.'}
-            </p>
-
-            <div id="email-fallback" hidden>
-              <p>
-                Votre message est prêt. Vous pouvez aussi le copier et
-                l’envoyer à bonjour@indeoravoyages.com.
+            <div id="email-fallback" hidden={!showFallback} style={{ marginTop: '20px' }}>
+              <p style={{ fontWeight: '500', marginBottom: '8px' }}>
+                Récapitulatif de votre message (pour vos archives ou envoi direct) :
               </p>
 
               <textarea
                 id="prepared-message"
                 rows={8}
                 readOnly
+                value={preparedMessage}
                 aria-label="Message préparé"
               />
 
@@ -500,11 +744,13 @@ export default function Page({
                 className="text-link"
                 id="copy-message"
                 type="button"
+                onClick={handleCopy}
+                style={{ marginTop: '8px', display: 'inline-block' }}
               >
                 COPIER LE MESSAGE
               </button>
 
-              <span id="copy-status" role="status" />
+              {copyStatus && <span id="copy-status" role="status" style={{ marginLeft: '12px', color: '#166534', fontWeight: '500' }}>{copyStatus}</span>}
             </div>
           </form>
         </section>

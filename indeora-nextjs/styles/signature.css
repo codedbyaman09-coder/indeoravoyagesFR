@@ -955,3 +955,98 @@ body .why-illustration-4{background-image:url('/why-icon-assistance.svg')}
     margin: 0 !important;
   }
 }
+
+/* Responsive fix for state guide destination pages (e.g. destination-rajasthan) */
+.state-guide-page .state-guide-opening,
+.state-guide-opening {
+  background-color: var(--indeora-white, #ffffff) !important;
+  position: relative !important;
+  z-index: 2 !important;
+}
+
+@media (max-width: 900px) {
+  .state-guide-page .state-guide-cover,
+  .state-guide-cover {
+    height: 48vh !important;
+    min-height: 280px !important;
+    max-height: 420px !important;
+    margin-top: -80px !important;
+    margin-bottom: 0 !important;
+    position: relative !important;
+    overflow: hidden !important;
+    background: transparent !important;
+  }
+  .state-guide-page .state-guide-cover-caption,
+  .state-guide-cover-caption {
+    left: 20px !important;
+    right: 20px !important;
+    bottom: 16px !important;
+    max-width: calc(100% - 40px) !important;
+  }
+  .state-guide-page .state-guide-opening,
+  .state-guide-opening {
+    padding-top: 36px !important;
+    padding-bottom: 36px !important;
+    grid-template-columns: 1fr !important;
+    gap: 28px !important;
+    background-color: var(--indeora-white, #ffffff) !important;
+    margin-top: 0 !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .state-guide-page .state-guide-cover,
+  .state-guide-cover {
+    height: 42vh !important;
+    min-height: 260px !important;
+    max-height: 380px !important;
+    margin-top: -74px !important;
+    margin-bottom: 0 !important;
+    background: transparent !important;
+  }
+  .state-guide-page .state-guide-cover-caption,
+  .state-guide-cover-caption {
+    left: 16px !important;
+    right: 16px !important;
+    bottom: 12px !important;
+    max-width: calc(100% - 32px) !important;
+  }
+  .state-guide-page .state-guide-cover-caption > .eyebrow {
+    font-size: 11px !important;
+    margin-bottom: 4px !important;
+  }
+  .state-guide-page .state-guide-cover-caption > p:not(.eyebrow) {
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+  }
+  .state-guide-page .state-guide-opening,
+  .state-guide-opening {
+    padding-top: 32px !important;
+    padding-bottom: 28px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    margin-top: 0 !important;
+    background-color: var(--indeora-white, #ffffff) !important;
+  }
+  .state-guide-page .state-guide-lead > .eyebrow {
+    margin-top: 14px !important;
+  }
+  .state-guide-page .state-guide-lead h1 {
+    font-size: 32px !important;
+    line-height: 1.2 !important;
+    margin-bottom: 14px !important;
+  }
+  .state-guide-page .state-guide-lead .state-guide-tagline {
+    font-size: 18px !important;
+    line-height: 1.35 !important;
+    margin-bottom: 12px !important;
+  }
+  .state-guide-page .state-guide-lead > p:not(.eyebrow) {
+    font-size: 15px !important;
+    line-height: 1.65 !important;
+  }
+}

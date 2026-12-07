@@ -362,9 +362,29 @@ export default function Page({
           id={"geographie"}
           style={getStyleObj(geographieTheme?.section)}
         >
-          <h2 style={getStyleObj(geographieTheme?.title)}>
-            {geographieData?.title || "Un grand État, entre désert et montagnes."}
-          </h2>
+          <div className={geographieData?.image ? "destination-chapter-heading" : ""} style={getStyleObj(geographieTheme?.heading)}>
+            <h2 style={getStyleObj(geographieTheme?.title)}>
+              {geographieData?.title || "Un grand État, entre désert et montagnes."}
+            </h2>
+            {geographieData?.image && (
+              <figure className={"destination-chapter-photo"} style={getStyleObj(geographieTheme?.photo)}>
+                <img
+                  src={geographieData.image}
+                  alt={geographieData?.imageAlt || geographieData?.title || "Section Géographique"}
+                  width={"942"}
+                  height={"698"}
+                  loading={"lazy"}
+                  decoding={"async"}
+                  style={getStyleObj(geographieTheme?.image)}
+                />
+                {geographieData?.caption && (
+                  <figcaption style={getStyleObj(geographieTheme?.caption)}>
+                    {geographieData.caption}
+                  </figcaption>
+                )}
+              </figure>
+            )}
+          </div>
           <div style={getStyleObj(geographieTheme?.content)}>
             <p style={getStyleObj(geographieTheme?.desc1)}>
               {geographieData?.desc1 || "Avec environ 342 000 km², le Rajasthan est le plus grand État indien par sa superficie. Jaipur est sa capitale. Il partage ses frontières avec cinq États : le Punjab au nord, l’Haryana et l’Uttar Pradesh au nord-est, le Madhya Pradesh à l’est et au sud-est, et le Gujarat au sud-ouest. À l’ouest et au nord-ouest, il possède une frontière internationale avec le Pakistan."}

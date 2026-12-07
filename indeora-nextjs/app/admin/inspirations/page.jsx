@@ -335,6 +335,41 @@ export default function InspirationsAdminPage() {
   const [heroUploadError, setHeroUploadError] = useState('');
   const [uploadingCard, setUploadingCard] = useState(null);
 
+  // Gallery Picker Modal State
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [loadingGallery, setLoadingGallery] = useState(false);
+  const [activePickerCallback, setActivePickerCallback] = useState(null);
+
+  const openGalleryModal = (callback) => {
+    setActivePickerCallback(() => callback);
+    setGalleryOpen(true);
+    fetchGalleryImages();
+  };
+
+  const fetchGalleryImages = async () => {
+    setLoadingGallery(true);
+    try {
+      const res = await fetch('/api/admin/gallery');
+      const data = await res.json();
+      if (data.success) {
+        setGalleryImages(data.data || []);
+      }
+    } catch (err) {
+      console.error('Error fetching gallery images', err);
+    } finally {
+      setLoadingGallery(false);
+    }
+  };
+
+  const handleSelectFromGallery = (url) => {
+    if (activePickerCallback) {
+      activePickerCallback(url);
+    }
+    setGalleryOpen(false);
+    setActivePickerCallback(null);
+  };
+
   // State for each section
   const [heroData, setHeroData] = useState(DEFAULT_HERO);
   const [heroTheme, setHeroTheme] = useState(DEFAULT_HERO_THEME);
@@ -525,11 +560,28 @@ export default function InspirationsAdminPage() {
               className="w-full px-3 py-3 border border-[#cdd1c4] bg-[#fafaf8] rounded-none focus:outline-none focus:border-emerald-700 text-sm" />
           </label>
           <div className="space-y-3">
-            <label className="block">
-              <span className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-5">Image d’arrière-plan (Hero Image)</span>
-              <input type="file" accept="image/*" onChange={uploadHeroImage} disabled={uploadingHero || !!saving.hero}
-                className="w-full px-3 py-2.5 border border-[#cdd1c4] bg-[#fafaf8] rounded-none text-sm disabled:opacity-50" />
-            </label>
+            <div>
+              <span className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-2">Image d’arrière-plan (Hero Image)</span>
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <label className="cursor-pointer px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1.5 shadow-sm">
+                  <span>Choose PC</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={uploadHeroImage}
+                    disabled={uploadingHero || !!saving.hero}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openGalleryModal((url) => setHeroData(p => ({ ...p, image: url })))}
+                  className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  Choose Gallery
+                </button>
+              </div>
+            </div>
             {uploadingHero && <p role="status" className="text-xs text-gray-500">Téléchargement en cours...</p>}
             {heroUploadError && <p role="alert" className="text-sm text-red-600">{heroUploadError}</p>}
             <input type="text" aria-label="Hero image URL" value={heroData.image} onChange={e => setHeroData(p => ({ ...p, image: e.target.value }))}
@@ -866,16 +918,32 @@ export default function InspirationsAdminPage() {
                         const isUploadingThis = uploadingCard === `${season}-${i}`;
                         return (
                           <div key={field} className="space-y-1.5">
-                            <label className="block">
+                            <div>
                               <span className="block text-xs text-gray-500 mb-1">Image (Upload / URL)</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={e => uploadCardImage(e, season, i)}
-                                disabled={isUploadingThis || !!saving.seasons}
-                                className="w-full px-2.5 py-1.5 border border-gray-300 rounded text-xs bg-white cursor-pointer file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
-                              />
-                            </label>
+                              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                                <label className="cursor-pointer px-3 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 transition border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                                  <span>Choose PC</span>
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={e => uploadCardImage(e, season, i)}
+                                    disabled={isUploadingThis || !!saving.seasons}
+                                    className="hidden"
+                                  />
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => openGalleryModal((url) => {
+                                    const cards = [...(seasonsData[season]?.cards || [])];
+                                    cards[i] = { ...cards[i], image: url };
+                                    setSeasonsData(p => ({ ...p, [season]: { ...p[season], cards } }));
+                                  })}
+                                  className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded text-xs font-medium hover:bg-emerald-100 transition border border-emerald-200 inline-flex items-center gap-1 shadow-sm"
+                                >
+                                  Choose Gallery
+                                </button>
+                              </div>
+                            </div>
                             {isUploadingThis && (
                               <p className="text-xs text-emerald-600 font-medium">Téléchargement en cours...</p>
                             )}
@@ -1195,6 +1263,71 @@ export default function InspirationsAdminPage() {
         </div>
       </SectionCard>
 
+      {/* Gallery Picker Modal */}
+      {galleryOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b">
+              <div>
+                <h3 className="text-xl font-bold text-gray-800">Select Image from Gallery</h3>
+                <p className="text-xs text-gray-500 mt-0.5">Click any image to select it for this section</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100 text-xl font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6">
+              {loadingGallery ? (
+                <div className="text-center py-16 text-gray-500">Loading gallery images...</div>
+              ) : galleryImages.length === 0 ? (
+                <div className="text-center py-16 text-gray-500">
+                  <p className="font-semibold text-base mb-1">No images found in gallery</p>
+                  <p className="text-xs">Upload images in the Media Gallery tab first.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {galleryImages.map((img, idx) => (
+                    <div
+                      key={idx}
+                      onClick={() => handleSelectFromGallery(img.url)}
+                      className="group relative cursor-pointer border rounded-xl overflow-hidden aspect-video bg-gray-50 hover:ring-2 hover:ring-blue-600 transition shadow-sm hover:shadow-md"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                        <span className="px-3 py-1 bg-white text-gray-900 rounded-lg text-xs font-semibold shadow">
+                          Choose
+                        </span>
+                      </div>
+                      <span className="absolute bottom-1 left-1 right-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded truncate">
+                        {img.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end px-6 py-4 border-t bg-gray-50">
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="px-5 py-2 border rounded-xl font-medium text-gray-700 hover:bg-gray-100 transition text-sm"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

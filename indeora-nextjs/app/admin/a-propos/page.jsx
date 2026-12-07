@@ -103,6 +103,58 @@ const DEFAULT_POSTAGE_THEME = {
 };
 
 const DEFAULT_VIE_LOCALE = {
+  // SÉQUENCE SOMBRE 6 ÉCRANS (TEAM SEQUENCE):
+  // Écran 1: NOTRE MISSION
+  mission_eyebrow: "NOTRE MISSION",
+  mission_title: "Vous rapprocher de l’Inde.\nVous laisser la liberté\nde la vivre.",
+  mission_desc: "Créer des voyages privés qui associent découverte, rencontres et sérénité. Vous accompagner avec attention, tout en laissant une place à votre curiosité et à votre rythme.",
+  mission_scroll_text: "FAITES DÉFILER POUR DÉCOUVRIR LA SUITE",
+
+  // Écran 2: POUR NOS VOYAGEURS
+  voyageurs_eyebrow: "POUR NOS VOYAGEURS",
+  voyageurs_title: "Partir en confiance.\nVoyager à votre rythme.",
+  voyageurs_desc: "Vous offrir une préparation attentive, des interlocuteurs identifiés et une organisation pensée sur place. Vous aider à comprendre votre parcours avant le départ et rester présents pendant votre séjour.",
+  voyageurs_link_text: "Parlons de vos envies",
+  voyageurs_link_url: "/creer-mon-voyage",
+  voyageurs_image: "/artisan-reference-opt-946.webp",
+  voyageurs_image_alt: "Artisan imprimeur sur textile en Inde",
+
+  // Écran 3: POUR LES PERSONNES QUI VOUS ACCUEILLENT
+  accueillent_eyebrow: "POUR LES PERSONNES QUI VOUS ACCUEILLENT",
+  accueillent_title: "Des partenariats durables,\nancrés sur le terrain.",
+  accueillent_desc: "Travailler avec des chauffeurs, des guides et des hôtes que nous connaissons personnellement. Veiller à une rémunération juste, au respect de chacun et à des relations de confiance qui rendent chaque étape plus chaleureuse.",
+  accueillent_link_text: "Découvrir notre approche",
+  accueillent_link_url: "/creer-mon-voyage",
+  accueillent_image: "/driver-reference-opt-946.webp",
+  accueillent_image_alt: "Chauffeur professionnel et guide Indeora",
+
+  // Écran 4: VISHNU
+  vishnu_role: "FONDATEUR · GUIDE FRANCOPHONE",
+  vishnu_title: "Vishnu",
+  vishnu_desc1: "Né au Rajasthan, Vishnu a commencé sa carrière comme guide francophone. Passionné par l’histoire de son pays et par la richesse de ses cultures, il a arpenté l’Inde du Nord au Sud, du Ladakh aux rivages du Kerala.",
+  vishnu_desc2: "En créant Indeora, son souhait était simple : proposer aux voyageurs francophones une approche authentique, humaine et sans intermédiaire superflu.",
+  vishnu_desc3: "Sur place, il supervise l’organisation de chaque séjour avec l’exigence et la chaleur qui le caractérisent.",
+  vishnu_link_text: "Échanger avec Vishnu",
+  vishnu_link_url: "/creer-mon-voyage",
+  vishnu_image: "/vishnu.webp",
+  vishnu_image_alt: "Vishnu, co-fondateur Indeora",
+
+  // Écran 5: XAVIER
+  xavier_role: "FRANCE · RELATION VOYAGEURS",
+  xavier_title: "Xavier",
+  xavier_desc1: "Après de nombreux voyages en Inde et un attachement profond pour ce pays, Xavier a rejoint l’aventure Indeora pour assurer le lien direct avec les voyageurs en France et en Europe francophone.",
+  xavier_desc2: "À votre écoute dès vos premières interrogations, il vous conseille pour donner forme à votre itinéraire et veille à ce que votre préparation soit fluide et sereine.",
+  xavier_image: "",
+  xavier_image_alt: "Xavier, relation voyageurs",
+
+  // Écran 6: SHIV LAL
+  shiv_role: "CHAUFFEUR ACCOMPAGNATEUR RÉFÉRENT",
+  shiv_title: "Shiv Lal",
+  shiv_desc1: "Figure incontournable d’Indeora sur les routes du Nord de l’Inde, Shiv Lal accompagne nos voyageurs avec une attention de chaque instant, une conduite exemplaire et une bienveillance rassurante.",
+  shiv_desc2: "Sa parfaite connaissance des routes, des villages et des petites adresses secrètes fait de chaque trajet un voyage dans le voyage.",
+  shiv_image: "/shiv-lal.webp",
+  shiv_image_alt: "Shiv Lal, chauffeur accompagnateur",
+
   // 1. Notre Équipe (Fond sombre gauche)
   team_eyebrow: "NOTRE ÉQUIPE · INDEORA VOYAGES",
   team_title: "Une agence\nfranco-indienne.\nUne Inde à vivre.",
@@ -234,6 +286,38 @@ const DEFAULT_WHY_THEME = {
 };
 
 export default function AdminAProposPage() {
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [loadingGallery, setLoadingGallery] = useState(false);
+  const [activePickerCallback, setActivePickerCallback] = useState(null);
+
+  const fetchGalleryImages = async () => {
+    try {
+      setLoadingGallery(true);
+      const res = await fetch('/api/admin/gallery');
+      const data = await res.json();
+      if (data.success) {
+        setGalleryImages(data.data || data.images || []);
+      }
+    } catch (e) {
+      console.error('Error fetching gallery:', e);
+    } finally {
+      setLoadingGallery(false);
+    }
+  };
+
+  const openGalleryModal = (callback) => {
+    setActivePickerCallback(() => callback);
+    setGalleryOpen(true);
+    fetchGalleryImages();
+  };
+
+  const selectGalleryImage = (imgUrl) => {
+    if (activePickerCallback) {
+      activePickerCallback(imgUrl);
+    }
+    setGalleryOpen(false);
+  };
   const [heroData, setHeroData] = useState(DEFAULT_HERO);
   const [heroTheme, setHeroTheme] = useState(DEFAULT_HERO_THEME);
   const [showHeroTheme, setShowHeroTheme] = useState(false);
@@ -429,25 +513,34 @@ export default function AdminAProposPage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Image Hero (URL ou Fichier)</label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={heroData.image || ''}
-                    onChange={(e) => setHeroData({ ...heroData, image: e.target.value })}
-                    placeholder="/ladakh-opt-1600.webp"
-                    className="flex-1 px-3 py-2 border rounded-lg bg-white text-sm"
-                  />
-                  <label className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg cursor-pointer text-xs font-semibold flex items-center">
-                    Upload
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Image Hero (Upload / Gallery / URL)</label>
+                <div className="flex flex-wrap items-center gap-3 p-2 bg-blue-50/50 rounded-lg border border-blue-100 mb-2">
+                  <div className="flex-1 min-w-[150px]">
+                    <span className="block text-[11px] font-medium text-gray-600 mb-1">Choose PC</span>
                     <input
                       type="file"
                       accept="image/*"
-                      className="hidden"
                       onChange={(e) => handleImageUpload(e, (url) => setHeroData({ ...heroData, image: url }))}
+                      className="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-white cursor-pointer file:mr-2 file:py-0.5 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
                     />
-                  </label>
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setHeroData(prev => ({ ...prev, image: url })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded font-medium text-xs transition flex items-center gap-1 shadow-sm mt-3"
+                    >
+                      <span>🖼️</span> Choose Gallery
+                    </button>
+                  </div>
                 </div>
+                <input
+                  type="text"
+                  value={heroData.image || ''}
+                  onChange={(e) => setHeroData({ ...heroData, image: e.target.value })}
+                  placeholder="/ladakh-opt-1600.webp"
+                  className="w-full px-3 py-2 border rounded-lg bg-white text-sm"
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">Texte Alternatif de l'image (Alt)</label>
@@ -831,6 +924,486 @@ export default function AdminAProposPage() {
             </div>
           </div>
 
+                        {/* SÉQUENCE SOMBRE ÉCRAN 1 : NOTRE MISSION */}
+            <div className="p-5 bg-gradient-to-r from-gray-900 to-gray-800 text-white rounded-xl border border-gray-700 space-y-4 shadow">
+              <div className="flex items-center justify-between border-b border-gray-700 pb-2">
+                <span className="inline-block px-3 py-1 bg-amber-400/20 text-amber-300 text-xs font-bold rounded">
+                  ✦ Écran 1 : NOTRE MISSION (Séquence Défilement Sombre)
+                </span>
+                <span className="text-xs text-gray-400">Affiché en premier dans la séquence animée</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Sur-titre (Kicker)</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.mission_eyebrow || ''}
+                    placeholder="NOTRE MISSION"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, mission_eyebrow: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Notice Défilement Bas</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.mission_scroll_text || ''}
+                    placeholder="FAITES DÉFILER POUR DÉCOUVRIR LA SUITE"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, mission_scroll_text: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1">Titre Principal de la Mission (Grand Titre Blanc)</label>
+                <textarea
+                  rows="3"
+                  value={vieLocaleData.mission_title || ''}
+                  placeholder={"Vous rapprocher de l’Inde.\nVous laisser la liberté\nde la vivre."}
+                  onChange={(e) => setVieLocaleData({ ...vieLocaleData, mission_title: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                ></textarea>
+                <span className="text-[11px] text-gray-400">Conseil : sautez une ligne pour découper le titre comme sur l'écran.</span>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1">Description / Paragraphe de la Mission</label>
+                <textarea
+                  rows="2"
+                  value={vieLocaleData.mission_desc || ''}
+                  placeholder="Créer des voyages privés qui associent découverte, rencontres et sérénité..."
+                  onChange={(e) => setVieLocaleData({ ...vieLocaleData, mission_desc: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                ></textarea>
+              </div>
+            </div>
+
+            {/* SÉQUENCE SOMBRE ÉCRAN 2 : POUR NOS VOYAGEURS */}
+            <div className="p-5 bg-gray-900 text-white rounded-xl border border-gray-700 space-y-4">
+              <span className="inline-block px-3 py-1 bg-blue-500/20 text-blue-300 text-xs font-bold rounded">
+                Écran 2 : POUR NOS VOYAGEURS
+              </span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Sur-titre</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.voyageurs_eyebrow || ''}
+                    placeholder="POUR NOS VOYAGEURS"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, voyageurs_eyebrow: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Titre</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.voyageurs_title || ''}
+                    placeholder="Partir en confiance."
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, voyageurs_title: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1">Description</label>
+                <textarea
+                  rows="2"
+                  value={vieLocaleData.voyageurs_desc || ''}
+                  onChange={(e) => setVieLocaleData({ ...vieLocaleData, voyageurs_desc: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                ></textarea>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Image (Upload / Gallery / URL)</label>
+                  <div className="flex flex-wrap items-center gap-2 p-2 bg-gray-800 rounded-lg border border-gray-700 mb-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, url => setVieLocaleData({ ...vieLocaleData, voyageurs_image: url }))}
+                      className="text-xs text-gray-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setVieLocaleData(prev => ({ ...prev, voyageurs_image: url })))}
+                      className="px-2.5 py-1 bg-emerald-700 text-white rounded text-xs"
+                    >
+                      🖼️ Choose Gallery
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={vieLocaleData.voyageurs_image || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, voyageurs_image: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                  {vieLocaleData.voyageurs_image && <img src={vieLocaleData.voyageurs_image} alt="Preview" className="h-16 mt-2 rounded object-cover" />}
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Texte du Lien & URL</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.voyageurs_link_text || ''}
+                    placeholder="Parlons de vos envies"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, voyageurs_link_text: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm mb-2"
+                  />
+                  <input
+                    type="text"
+                    value={vieLocaleData.voyageurs_link_url || ''}
+                    placeholder="/creer-mon-voyage"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, voyageurs_link_url: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* SÉQUENCE SOMBRE ÉCRAN 3 : POUR LES PERSONNES QUI VOUS ACCUEILLENT */}
+            <div className="p-5 bg-gray-900 text-white rounded-xl border border-gray-700 space-y-4">
+              <span className="inline-block px-3 py-1 bg-emerald-500/20 text-emerald-300 text-xs font-bold rounded">
+                Écran 3 : POUR LES PERSONNES QUI VOUS ACCUEILLENT
+              </span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Sur-titre</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.accueillent_eyebrow || ''}
+                    placeholder="POUR LES PERSONNES QUI VOUS ACCUEILLENT"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, accueillent_eyebrow: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Titre</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.accueillent_title || ''}
+                    placeholder="Des partenariats durables"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, accueillent_title: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1">Description</label>
+                <textarea
+                  rows="2"
+                  value={vieLocaleData.accueillent_desc || ''}
+                  onChange={(e) => setVieLocaleData({ ...vieLocaleData, accueillent_desc: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                ></textarea>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Image (Upload / Gallery / URL)</label>
+                  <div className="flex flex-wrap items-center gap-2 p-2 bg-gray-800 rounded-lg border border-gray-700 mb-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, url => setVieLocaleData({ ...vieLocaleData, accueillent_image: url }))}
+                      className="text-xs text-gray-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setVieLocaleData(prev => ({ ...prev, accueillent_image: url })))}
+                      className="px-2.5 py-1 bg-emerald-700 text-white rounded text-xs"
+                    >
+                      🖼️ Choose Gallery
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={vieLocaleData.accueillent_image || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, accueillent_image: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                  {vieLocaleData.accueillent_image && <img src={vieLocaleData.accueillent_image} alt="Preview" className="h-16 mt-2 rounded object-cover" />}
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Texte du Lien & URL</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.accueillent_link_text || ''}
+                    placeholder="Découvrir notre approche"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, accueillent_link_text: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm mb-2"
+                  />
+                  <input
+                    type="text"
+                    value={vieLocaleData.accueillent_link_url || ''}
+                    placeholder="/creer-mon-voyage"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, accueillent_link_url: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+
+            {/* SÉQUENCE SOMBRE ÉCRAN 4 : VISHNU */}
+            <div className="p-5 bg-gray-900 text-white rounded-xl border border-gray-700 space-y-4">
+              <span className="inline-block px-3 py-1 bg-amber-500/20 text-amber-300 text-xs font-bold rounded">
+                Écran 4 : VISHNU (Fondateur · Guide Francophone)
+              </span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Rôle / Kicker</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.vishnu_role || ''}
+                    placeholder="FONDATEUR · GUIDE FRANCOPHONE"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, vishnu_role: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Titre</label>
+                  <textarea
+                    rows="2"
+                    value={vieLocaleData.vishnu_title || ''}
+                    placeholder={"Bonjour,\nje suis Vishnu."}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, vishnu_title: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  ></textarea>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Paragraphe 1</label>
+                  <textarea
+                    rows="3"
+                    value={vieLocaleData.vishnu_desc1 || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, vishnu_desc1: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  ></textarea>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Paragraphe 2</label>
+                  <textarea
+                    rows="3"
+                    value={vieLocaleData.vishnu_desc2 || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, vishnu_desc2: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  ></textarea>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Paragraphe 3</label>
+                  <textarea
+                    rows="3"
+                    value={vieLocaleData.vishnu_desc3 || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, vishnu_desc3: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  ></textarea>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-800">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Photo Vishnu</label>
+                  <div className="flex items-center gap-2 mb-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, url => setVieLocaleData({ ...vieLocaleData, vishnu_image: url }))}
+                      className="text-xs text-gray-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setVieLocaleData(prev => ({ ...prev, vishnu_image: url })))}
+                      className="px-2.5 py-1 bg-emerald-700 text-white rounded text-xs"
+                    >
+                      🖼️ Choose Gallery
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={vieLocaleData.vishnu_image || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, vishnu_image: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                  {vieLocaleData.vishnu_image && <img src={vieLocaleData.vishnu_image} alt="Vishnu" className="h-16 mt-2 rounded object-cover" />}
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Lien Vishnu (Texte & URL)</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.vishnu_link_text || ''}
+                    placeholder="En savoir plus"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, vishnu_link_text: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm mb-2"
+                  />
+                  <input
+                    type="text"
+                    value={vieLocaleData.vishnu_link_url || ''}
+                    placeholder="/creer-mon-voyage"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, vishnu_link_url: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* SÉQUENCE SOMBRE ÉCRAN 5 : XAVIER */}
+            <div className="p-5 bg-gray-900 text-white rounded-xl border border-gray-700 space-y-4">
+              <span className="inline-block px-3 py-1 bg-purple-500/20 text-purple-300 text-xs font-bold rounded">
+                Écran 5 : XAVIER (France · Relation Voyageurs)
+              </span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Rôle / Kicker</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.xavier_role || ''}
+                    placeholder="FRANCE · RELATION VOYAGEURS"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, xavier_role: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Titre</label>
+                  <textarea
+                    rows="2"
+                    value={vieLocaleData.xavier_title || ''}
+                    placeholder={"Bonjour,\nje suis Xavier."}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, xavier_title: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  ></textarea>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Paragraphe 1</label>
+                  <textarea
+                    rows="3"
+                    value={vieLocaleData.xavier_desc1 || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, xavier_desc1: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  ></textarea>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Paragraphe 2</label>
+                  <textarea
+                    rows="3"
+                    value={vieLocaleData.xavier_desc2 || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, xavier_desc2: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  ></textarea>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-800">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Photo Xavier (Optionnelle - Monogramme par défaut)</label>
+                  <div className="flex items-center gap-2 mb-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, url => setVieLocaleData({ ...vieLocaleData, xavier_image: url }))}
+                      className="text-xs text-gray-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setVieLocaleData(prev => ({ ...prev, xavier_image: url })))}
+                      className="px-2.5 py-1 bg-emerald-700 text-white rounded text-xs"
+                    >
+                      🖼️ Choose Gallery
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={vieLocaleData.xavier_image || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, xavier_image: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                  {vieLocaleData.xavier_image && <img src={vieLocaleData.xavier_image} alt="Xavier" className="h-16 mt-2 rounded object-cover" />}
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Monogramme (Si pas de photo)</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.xavier_monogram || 'X'}
+                    placeholder="X"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, xavier_monogram: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* SÉQUENCE SOMBRE ÉCRAN 6 : SHIV LAL */}
+            <div className="p-5 bg-gray-900 text-white rounded-xl border border-gray-700 space-y-4">
+              <span className="inline-block px-3 py-1 bg-orange-500/20 text-orange-300 text-xs font-bold rounded">
+                Écran 6 : SHIV LAL (Inde · Suivi des Dossiers)
+              </span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Rôle / Kicker</label>
+                  <input
+                    type="text"
+                    value={vieLocaleData.shiv_role || ''}
+                    placeholder="INDE · SUIVI DES DOSSIERS"
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, shiv_role: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Titre</label>
+                  <textarea
+                    rows="2"
+                    value={vieLocaleData.shiv_title || ''}
+                    placeholder={"Bonjour,\nje suis Shiv Lal."}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, shiv_title: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  ></textarea>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Paragraphe 1</label>
+                  <textarea
+                    rows="3"
+                    value={vieLocaleData.shiv_desc1 || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, shiv_desc1: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  ></textarea>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Paragraphe 2</label>
+                  <textarea
+                    rows="3"
+                    value={vieLocaleData.shiv_desc2 || ''}
+                    onChange={(e) => setVieLocaleData({ ...vieLocaleData, shiv_desc2: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                  ></textarea>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-gray-800">
+                <label className="block text-xs font-semibold text-gray-300 mb-1">Photo Shiv Lal</label>
+                <div className="flex items-center gap-2 mb-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, url => setVieLocaleData({ ...vieLocaleData, shiv_image: url }))}
+                    className="text-xs text-gray-300"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal((url) => setVieLocaleData(prev => ({ ...prev, shiv_image: url })))}
+                    className="px-2.5 py-1 bg-emerald-700 text-white rounded text-xs"
+                  >
+                    🖼️ Choose Gallery
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={vieLocaleData.shiv_image || ''}
+                  onChange={(e) => setVieLocaleData({ ...vieLocaleData, shiv_image: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-600 rounded-lg bg-gray-900 text-white text-sm"
+                />
+                {vieLocaleData.shiv_image && <img src={vieLocaleData.shiv_image} alt="Shiv Lal" className="h-16 mt-2 rounded object-cover" />}
+              </div>
+            </div>
+
             {/* BLOC 1 : NOTRE ÉQUIPE */}
             <div className="p-5 bg-gray-50 rounded-xl border border-gray-200 space-y-4">
               <span className="inline-block px-2.5 py-0.5 bg-gray-800 text-white text-xs font-semibold rounded">Bloc 1 : Notre Équipe (Fond sombre gauche)</span>
@@ -954,12 +1527,26 @@ export default function AdminAProposPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-200">
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">Image Droite (Upload / URL)</label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleImageUpload(e, url => setVieLocaleData({ ...vieLocaleData, histoire_image: url }))}
-                    className="w-full px-2.5 py-1.5 border border-gray-300 rounded text-xs bg-white cursor-pointer file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 mb-1.5"
-                  />
+                  <div className="flex flex-wrap items-center gap-3 p-2 bg-blue-50/50 rounded-lg border border-blue-100 mb-2">
+                    <div className="flex-1 min-w-[150px]">
+                      <span className="block text-[11px] font-medium text-gray-600 mb-1">Choose PC</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleImageUpload(e, url => setVieLocaleData({ ...vieLocaleData, histoire_image: url }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-white cursor-pointer file:mr-2 file:py-0.5 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
+                      />
+                    </div>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => openGalleryModal((url) => setVieLocaleData(prev => ({ ...prev, histoire_image: url })))}
+                        className="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded font-medium text-xs transition flex items-center gap-1 shadow-sm mt-3"
+                      >
+                        <span>🖼️</span> Choose Gallery
+                      </button>
+                    </div>
+                  </div>
                   <input
                     type="text"
                     value={vieLocaleData.histoire_image || ''}
@@ -991,12 +1578,26 @@ export default function AdminAProposPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">Image Gauche (Upload / URL)</label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleImageUpload(e, url => setVieLocaleData({ ...vieLocaleData, travail_image: url }))}
-                    className="w-full px-2.5 py-1.5 border border-gray-300 rounded text-xs bg-white cursor-pointer file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 mb-1.5"
-                  />
+                  <div className="flex flex-wrap items-center gap-3 p-2 bg-blue-50/50 rounded-lg border border-blue-100 mb-2">
+                    <div className="flex-1 min-w-[150px]">
+                      <span className="block text-[11px] font-medium text-gray-600 mb-1">Choose PC</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleImageUpload(e, url => setVieLocaleData({ ...vieLocaleData, travail_image: url }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-white cursor-pointer file:mr-2 file:py-0.5 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
+                      />
+                    </div>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => openGalleryModal((url) => setVieLocaleData(prev => ({ ...prev, travail_image: url })))}
+                        className="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded font-medium text-xs transition flex items-center gap-1 shadow-sm mt-3"
+                      >
+                        <span>🖼️</span> Choose Gallery
+                      </button>
+                    </div>
+                  </div>
                   <input
                     type="text"
                     value={vieLocaleData.travail_image || ''}
@@ -1999,12 +2600,26 @@ export default function AdminAProposPage() {
                 className="w-full px-3 py-2 border rounded-lg bg-white text-sm"
               />
               <div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleImageUpload(e, url => setCtaData({ ...ctaData, image: url }))}
-                  className="w-full px-3 py-2 border rounded-lg bg-white text-xs"
-                />
+                <div className="flex flex-wrap items-center gap-3 p-2 bg-blue-50/50 rounded-lg border border-blue-100 mb-2">
+                  <div className="flex-1 min-w-[150px]">
+                    <span className="block text-[11px] font-medium text-gray-600 mb-1">Choose PC</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, url => setCtaData({ ...ctaData, image: url }))}
+                      className="w-full px-2 py-1 border border-gray-300 rounded text-xs bg-white cursor-pointer file:mr-2 file:py-0.5 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
+                    />
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => openGalleryModal((url) => setCtaData(prev => ({ ...prev, image: url })))}
+                      className="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded font-medium text-xs transition flex items-center gap-1 shadow-sm mt-3"
+                    >
+                      <span>🖼️</span> Choose Gallery
+                    </button>
+                  </div>
+                </div>
                 {ctaData.image && (
                   <div className="mt-2 flex items-center gap-2">
                     <img src={ctaData.image} alt="Preview CTA" className="h-12 w-20 object-cover rounded border" />
@@ -2038,6 +2653,77 @@ export default function AdminAProposPage() {
             </button>
           </div>
         </div>
+
+      {/* Gallery Picker Modal */}
+      {galleryOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden">
+            <div className="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                  <span>🖼️</span> Choose from Gallery
+                </h3>
+                <p className="text-xs text-gray-500 mt-1">Select an image from uploaded gallery photos</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-gray-50/30">
+              {loadingGallery ? (
+                <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+                  <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                  <span className="text-sm font-medium">Loading gallery images...</span>
+                </div>
+              ) : galleryImages.length === 0 ? (
+                <div className="text-center py-16 text-gray-400 text-sm">
+                  No images found in gallery (/public/uploads/gallery)
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {galleryImages.map((img, index) => {
+                    const imgUrl = typeof img === 'string' ? img : (img.url || img.path);
+                    return (
+                      <div
+                        key={index}
+                        onClick={() => selectGalleryImage(imgUrl)}
+                        className="group relative aspect-video bg-gray-100 rounded-xl overflow-hidden border-2 border-transparent hover:border-emerald-500 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt="Gallery item"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          loading="lazy"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <span className="px-3 py-1.5 bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-sm">
+                            Select Image
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 border-t border-gray-100 bg-white flex justify-end">
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       </div>
   );
 }
